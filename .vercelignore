@@ -1,0 +1,43 @@
+# Version control, environments & caches
+.git
+.gitignore
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets & local databases (Vercel uses env vars + Firestore)
+.env
+.env.*
+serviceAccountKey.json
+*.json.key
+*.db
+*.db-*
+*.sqlite3
+*.sqlite3-*
+
+# Non-runtime docs, tests, rules, migrations & scratch utilities
+*.md
+test_*.py
+tests/
+test_*.js
+scratch/
+scripts/
+firestore.rules
+
+# Unreferenced raw source menu photos (~21 MB)
+menu-04.jpg.jpeg
+menu-05.jpg.jpeg
+menu-06.jpg.jpeg
+
+# Non-Vercel deployment runners & dev metadata
+Procfile
+app.py
+run.py
+.vscode/
+.idea/
+*.log
+*.tmp

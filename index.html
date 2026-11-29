@@ -34,7 +34,7 @@
           ],
           "logo": "https://www.bangalirsokherrannaghor.in/apple-touch-icon.png",
           "url": "https://www.bangalirsokherrannaghor.in",
-          "telephone": "+91 33 2456 7890",
+          "telephone": "+91 8350002031",
           "email": "admin@bangalirsokherrannaghor.in",
           "priceRange": "$$",
           "menu": "https://www.bangalirsokherrannaghor.in/#menu",
@@ -123,7 +123,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/locomotive-scroll@4.1.4/dist/locomotive-scroll.min.css">
 
     <!-- Pure Vanilla CSS Style File -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261129e">
 </head>
 
 <body>
@@ -274,7 +274,7 @@
             <hr class="section-divider">
         </div>
 
-        <!-- Curated Menu Section -->
+        <!-- Menu Section -->
         <section id="menu" class="menu-section">
             <div class="menu-bg-backdrop" id="menuBgBackdrop"></div>
             <div class="menu-bg-overlay" id="menuBgOverlay"></div>
@@ -282,18 +282,25 @@
             <div class="container" style="position: relative; z-index: 2;">
                 <div class="menu-header">
                     <div>
-                        <span class="section-label">Handcrafted Menu</span>
-                        <h2 class="menu-title">Curated Classics</h2>
-                        <p style="color: var(--color-text-muted);">A curated selection of authentic heritage delicacies.
+                        <span class="section-label">Our Kitchen</span>
+                        <h2 class="menu-title">House Favorites</h2>
+                        <p style="color: var(--color-text-muted);">Freshly cooked Bengali curries, starters, biryani, momos, and drinks.
                         </p>
                     </div>
 
                     <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
                         <div class="menu-filters" data-lenis-prevent>
                             <button class="menu-filter active" data-category="all">All Dishes</button>
-                            <button class="menu-filter" data-category="mains">Main Courses</button>
-                            <button class="menu-filter" data-category="seafood">Seafood</button>
-                            <button class="menu-filter" data-category="sweets">Desserts</button>
+                            <button class="menu-filter" data-category="breakfast">Breakfast</button>
+                            <button class="menu-filter" data-category="snacks-starters">Snacks & Starters</button>
+                            <button class="menu-filter" data-category="burgers-sandwiches-pasta">Burgers & Pasta</button>
+                            <button class="menu-filter" data-category="momo">Momo</button>
+                            <button class="menu-filter" data-category="noodles">Noodles</button>
+                            <button class="menu-filter" data-category="rice-fried-rice">Rice & Fried Rice</button>
+                            <button class="menu-filter" data-category="biryani">Biryani</button>
+                            <button class="menu-filter" data-category="gravy-curries">Gravy & Curries</button>
+                            <button class="menu-filter" data-category="beverages">Beverages</button>
+                            <button class="menu-filter" data-category="desserts">Desserts</button>
                         </div>
 
                         <!-- Desktop Slide Control Navigation Buttons -->
@@ -313,23 +320,20 @@
                 <!-- Recipe Horizontal Slider Wrap -->
                 <div class="dishes-slider-wrap" data-lenis-prevent>
                     <div class="dishes-grid" id="dishes-container">
-                        <!-- Dish 1 -->
-                        <article class="dish-card" data-category="seafood" data-lenis-prevent>
-                            <div class="dish-img-wrap">
-                                <img alt="Ilish Bhapa"
-                                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuBSFA1pX6GRqcxJJh6Bkx011tHEwTixp1ypzppoXTlojMrkvkdHPLhU0iYqMAylfeTV1sNRjJ2CgA_4qzx-nE7lUWZSPmnzvofG52prP8oe253FzRJFBKVUPjytJebyaz9hczWhmnW0Ulk-uoIvA-O24_Tjd8DhzHnkhGnDM2SDLBAKP1GbDVFV4cVzLQ53QCt0X17qxHx0T5_jZkcppKi5IIrFwUCxCU4KWNQp8GfpY6DtHEDt0Khfyw">
-                                <span class="dish-badge">Signature</span>
+                        <!-- Dish 1: Gravy & Curries -->
+                        <article class="dish-card" data-category="gravy-curries" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge bg-primary">2 Piece</span>
                             </div>
                             <div class="dish-body">
                                 <div>
-                                    <h3 class="dish-name">ইলিশ ভাপা (Ilish Bhapa)</h3>
-                                    <p class="dish-desc">Fresh Hilsa steamed in handcrafted mustard paste and green
-                                        chilis.
+                                    <h3 class="dish-name">Mutton Kosha (2 piece)</h3>
+                                    <p class="dish-desc">Tender mutton slow-cooked in a dark, richly spiced onion gravy.
                                     </p>
                                 </div>
                                 <div class="dish-footer">
-                                    <span class="dish-price">₹850</span>
-                                    <button class="add-to-cart-btn" data-name="Ilish Bhapa" data-price="850">
+                                    <span class="dish-price">₹260</span>
+                                    <button class="add-to-cart-btn" data-id="cur-mutton-kosha-2pc" data-name="Mutton Kosha (2 piece)" data-price="260">
                                         <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
                                         Add
                                     </button>
@@ -337,23 +341,20 @@
                             </div>
                         </article>
 
-                        <!-- Dish 2 -->
-                        <article class="dish-card" data-category="mains" data-lenis-prevent>
-                            <div class="dish-img-wrap">
-                                <img alt="Kosha Mangsho"
-                                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuDL1fV3JBcx36gH1LXmW0gnc9ot78QatVFw6djCEPzkLnqTmOowChE6gtKYjTOHcgXgix891GgDvk6mP7KEwk3MriAYGSfEat-X4jc1FhSz_1L3gFTOCz5Y9zjFbaAbKRKPEiSPkWfHZN7s_IH2yhs2wB7yEZ_37m4-GXuthEnvbsU_vtsT5oy9FI3MPLTywmhQJ-200VMKTO0t93FI9qZOYOGHGRTMkiANjOaFxE7r-bfpIFDrFLdj3Q">
-                                <span class="dish-badge bg-primary">Heritage</span>
+                        <!-- Dish 2: Gravy & Curries -->
+                        <article class="dish-card" data-category="gravy-curries" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge">2 Piece</span>
                             </div>
                             <div class="dish-body">
                                 <div>
-                                    <h3 class="dish-name">কষা মাংস (Kosha Mangsho)</h3>
-                                    <p class="dish-desc">Slow-cooked dark spiced tender mutton gravy in traditional
-                                        spices.
+                                    <h3 class="dish-name">Chicken Kosha (2 piece)</h3>
+                                    <p class="dish-desc">Slow-cooked chicken in thick caramelized onion and whole spice gravy.
                                     </p>
                                 </div>
                                 <div class="dish-footer">
-                                    <span class="dish-price">₹750</span>
-                                    <button class="add-to-cart-btn" data-name="Kosha Mangsho" data-price="750">
+                                    <span class="dish-price">₹120</span>
+                                    <button class="add-to-cart-btn" data-id="cur-chicken-kosha-2pc" data-name="Chicken Kosha (2 piece)" data-price="120">
                                         <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
                                         Add
                                     </button>
@@ -361,22 +362,20 @@
                             </div>
                         </article>
 
-                        <!-- Dish 3 -->
-                        <article class="dish-card" data-category="seafood" data-lenis-prevent>
-                            <div class="dish-img-wrap">
-                                <img alt="Chingri Malai Curry"
-                                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuAhHqDN9zW71PcsXEQ3DqtEnhKScjrZ8s-psQR8ygF531YEaNaROxmRwyDSwGJkNUcZhOzDdCmD5K3Mg9m2F3NTFs1etWEoXsCu45K8-B5KJLfMXdUBrKkkF-E7Va1eqWH0ni-P5MxDdAypuPbP6GOS4iWodjbgFq1HgI3MbOdTtCHbXttDRnjCWP2em3Y6PO8vYFYMQ3UTV-3KH1sLMmM-Sazdu1k8He4SKrtSUWYMuqbsRdqQfzdMHg">
+                        <!-- Dish 3: Biryani -->
+                        <article class="dish-card" data-category="biryani" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
                                 <span class="dish-badge">Popular</span>
                             </div>
                             <div class="dish-body">
                                 <div>
-                                    <h3 class="dish-name">চিংড়ি মালাই (Chingri Malai)</h3>
-                                    <p class="dish-desc">Jumbo prawns simmered in rich fragrant coconut cream and whole
-                                        spices.</p>
+                                    <h3 class="dish-name">Chicken Biryani</h3>
+                                    <p class="dish-desc">Spiced chicken and potato layered with fragrant basmati rice.
+                                    </p>
                                 </div>
                                 <div class="dish-footer">
-                                    <span class="dish-price">₹650</span>
-                                    <button class="add-to-cart-btn" data-name="Chingri Malai" data-price="650">
+                                    <span class="dish-price">₹120</span>
+                                    <button class="add-to-cart-btn" data-id="bir-chicken" data-name="Chicken Biryani" data-price="120">
                                         <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
                                         Add
                                     </button>
@@ -384,22 +383,209 @@
                             </div>
                         </article>
 
-                        <!-- Dish 4 -->
-                        <article class="dish-card" data-category="sweets" data-lenis-prevent>
-                            <div class="dish-img-wrap">
-                                <img alt="Artisanal Mishti"
-                                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuACUjY09R-a16dT8gVW0A6oq_dbWFqNpRvSiWeBfXdTwGgecmSYRAWJdG8dRUoV1ch96cPANCskkq5WWMYZf0-klYU5z3s-vsFZ3IFE-i8eUSr0rME1R_niq2F3mm8nfbJi6peWi9q17dsXmb4ZEfaZvuv73ysLeP7J0Hx44cwJTBHHPyh0FfGRSyl-DwrpVD11guIg_LBRJijXIXwvb43VrveITpepBir89YQv0Sq_T2ApNnuueLHpNQ">
-                                <span class="dish-badge bg-primary">Sweetmeat</span>
+                        <!-- Dish 4: Snacks & Starters -->
+                        <article class="dish-card" data-category="snacks-starters" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge bg-primary">1 Piece</span>
                             </div>
                             <div class="dish-body">
                                 <div>
-                                    <h3 class="dish-name">অভিজাত মিষ্টি (Artisanal Mishti)</h3>
-                                    <p class="dish-desc">Assorted artisanal sweetmeats including Nolen Gur Sandesh &
-                                        Rosogolla.</p>
+                                    <h3 class="dish-name">Fish Fry (1 piece)</h3>
+                                    <p class="dish-desc">Breaded fillet fried crisp in classic Kolkata style.
+                                    </p>
                                 </div>
                                 <div class="dish-footer">
-                                    <span class="dish-price">₹350</span>
-                                    <button class="add-to-cart-btn" data-name="Artisanal Mishti" data-price="350">
+                                    <span class="dish-price">₹100</span>
+                                    <button class="add-to-cart-btn" data-id="stk-nv-fish-fry-1pc" data-name="Fish Fry (1 piece)" data-price="100">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Dish 5: Snacks & Starters -->
+                        <article class="dish-card" data-category="snacks-starters" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge">4 Piece</span>
+                            </div>
+                            <div class="dish-body">
+                                <div>
+                                    <h3 class="dish-name">Drums of Hell (4 piece)</h3>
+                                    <p class="dish-desc">Four crispy chicken lollipops tossed in fiery garlic chilli sauce.
+                                    </p>
+                                </div>
+                                <div class="dish-footer">
+                                    <span class="dish-price">₹160</span>
+                                    <button class="add-to-cart-btn" data-id="stk-nv-drums-of-hell-4pc" data-name="Drums of Hell (4 piece)" data-price="160">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Dish 6: Momo -->
+                        <article class="dish-card" data-category="momo" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge">6 Piece</span>
+                            </div>
+                            <div class="dish-body">
+                                <div>
+                                    <h3 class="dish-name">Chicken Steamed Momo</h3>
+                                    <p class="dish-desc">Six soft steamed dumplings filled with juicy minced chicken and ginger.
+                                    </p>
+                                </div>
+                                <div class="dish-footer">
+                                    <span class="dish-price">₹80</span>
+                                    <button class="add-to-cart-btn" data-id="momo-chicken-steamed" data-name="Chicken Steamed Momo (6 piece)" data-price="80">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Dish 7: Noodles -->
+                        <article class="dish-card" data-category="noodles" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge">Wok Tossed</span>
+                            </div>
+                            <div class="dish-body">
+                                <div>
+                                    <h3 class="dish-name">Egg Chicken Noodles</h3>
+                                    <p class="dish-desc">Stir-fried noodles loaded with shredded chicken, egg, and vegetables.
+                                    </p>
+                                </div>
+                                <div class="dish-footer">
+                                    <span class="dish-price">₹140</span>
+                                    <button class="add-to-cart-btn" data-id="ndl-egg-chicken" data-name="Egg Chicken Noodles" data-price="140">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Dish 8: Rice & Fried Rice -->
+                        <article class="dish-card" data-category="rice-fried-rice" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge">Special</span>
+                            </div>
+                            <div class="dish-body">
+                                <div>
+                                    <h3 class="dish-name">Mix Fried Rice</h3>
+                                    <p class="dish-desc">Hearty mixed fried rice with chicken, egg, prawns, and vegetables.
+                                    </p>
+                                </div>
+                                <div class="dish-footer">
+                                    <span class="dish-price">₹180</span>
+                                    <button class="add-to-cart-btn" data-id="rice-mix-fried" data-name="Mix Fried Rice" data-price="180">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Dish 9: Burgers, Sandwiches & Pasta -->
+                        <article class="dish-card" data-category="burgers-sandwiches-pasta" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge">Grilled</span>
+                            </div>
+                            <div class="dish-body">
+                                <div>
+                                    <h3 class="dish-name">Chicken Peri Peri Sandwich</h3>
+                                    <p class="dish-desc">Grilled sandwich with smoky peri peri spiced chicken.
+                                    </p>
+                                </div>
+                                <div class="dish-footer">
+                                    <span class="dish-price">₹140</span>
+                                    <button class="add-to-cart-btn" data-id="bsp-chicken-peri-peri-sandwich" data-name="Chicken Peri Peri Sandwich" data-price="140">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Dish 10: Gravy & Curries (Veg) -->
+                        <article class="dish-card" data-category="gravy-curries" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge bg-primary">Veg</span>
+                            </div>
+                            <div class="dish-body">
+                                <div>
+                                    <h3 class="dish-name">Paneer Butter Masala</h3>
+                                    <p class="dish-desc">Soft paneer cubes in a smooth, mild tomato and butter gravy.
+                                    </p>
+                                </div>
+                                <div class="dish-footer">
+                                    <span class="dish-price">₹180</span>
+                                    <button class="add-to-cart-btn" data-id="cur-veg-paneer-butter-masala" data-name="Paneer Butter Masala" data-price="180">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Dish 11: Breakfast -->
+                        <article class="dish-card" data-category="breakfast" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge">Morning</span>
+                            </div>
+                            <div class="dish-body">
+                                <div>
+                                    <h3 class="dish-name">Puri Sabji</h3>
+                                    <p class="dish-desc">Puffed golden puris served with homestyle potato curry.
+                                    </p>
+                                </div>
+                                <div class="dish-footer">
+                                    <span class="dish-price">₹50</span>
+                                    <button class="add-to-cart-btn" data-id="brk-puri-sabji" data-name="Puri Sabji" data-price="50">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Dish 12: Beverages -->
+                        <article class="dish-card" data-category="beverages" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge">Chilled</span>
+                            </div>
+                            <div class="dish-body">
+                                <div>
+                                    <h3 class="dish-name">Cold Coffee with Ice Cream</h3>
+                                    <p class="dish-desc">Chilled blended coffee topped with a scoop of vanilla ice cream.
+                                    </p>
+                                </div>
+                                <div class="dish-footer">
+                                    <span class="dish-price">₹120</span>
+                                    <button class="add-to-cart-btn" data-id="bev-cold-coffee-ice-cream" data-name="Cold Coffee with Ice Cream" data-price="120">
+                                        <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+                                        Add
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- Dish 13: Desserts -->
+                        <article class="dish-card" data-category="desserts" data-lenis-prevent>
+                            <div class="dish-img-wrap" aria-hidden="true">
+                                <span class="dish-badge bg-primary">Warm</span>
+                            </div>
+                            <div class="dish-body">
+                                <div>
+                                    <h3 class="dish-name">Brownie with Ice Cream</h3>
+                                    <p class="dish-desc">Warm chocolate brownie served with cold vanilla ice cream.
+                                    </p>
+                                </div>
+                                <div class="dish-footer">
+                                    <span class="dish-price">₹120</span>
+                                    <button class="add-to-cart-btn" data-id="des-cake-brownie-ice-cream" data-name="Brownie with Ice Cream" data-price="120">
                                         <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
                                         Add
                                     </button>
@@ -407,6 +593,14 @@
                             </div>
                         </article>
                     </div>
+                </div>
+
+                <!-- Full Menu Page CTA -->
+                <div class="menu-cta-wrap">
+                    <a href="menu.html" id="view-full-menu-cta" class="btn btn-primary">
+                        <span>Explore Full Menu</span>
+                        <span class="material-symbols-outlined" style="font-size: 18px;">arrow_forward</span>
+                    </a>
                 </div>
             </div>
         </section>
@@ -495,8 +689,8 @@
                         </div>
                         <div class="contact-item">
                             <h4>Contact Details</h4>
-                            <p>+91 33 2456 7890<br><a href="mailto:admin@bangalirsokherrannaghor.in"
-                                    style="color: var(--color-primary); font-weight: 600; text-decoration: underline;">admin@bangalirsokherrannaghor.in</a>
+                            <p><a href="tel:+918350002031" class="contact-detail-link" aria-label="Call 8350002031">8350002031</a><br><a href="mailto:admin@bangalirsokherrannaghor.in"
+                                    class="contact-detail-link">admin@bangalirsokherrannaghor.in</a>
                             </p>
                         </div>
                         <div class="contact-item">
@@ -902,7 +1096,7 @@
                     <p>If you have any questions regarding our privacy practices, feel free to contact us at
                         <a href="mailto:admin@bangalirsokherrannaghor.in"
                             style="color: var(--color-primary); font-weight: 600; text-decoration: underline;">admin@bangalirsokherrannaghor.in</a>
-                        or call <strong>+91 33 2456 7890</strong>.
+                        or call <a href="tel:+918350002031" class="contact-detail-link" aria-label="Call 8350002031">8350002031</a>.
                     </p>
                 </div>
             </div>
@@ -1032,7 +1226,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
     <!-- Pure Vanilla JS File -->
-    <script src="script.js"></script>
+    <script src="script.js?v=20261129e"></script></script>
 </body>
 
 </html>

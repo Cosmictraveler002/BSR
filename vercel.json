@@ -27,14 +27,64 @@
     {
       "source": "/checkout/",
       "destination": "/checkout.html"
+    },
+    {
+      "source": "/menu",
+      "destination": "/menu.html"
+    },
+    {
+      "source": "/menu/",
+      "destination": "/menu.html"
+    },
+    {
+      "source": "/app/(.*)",
+      "destination": "/api?path=blocked"
+    },
+    {
+      "source": "/templates/(.*)",
+      "destination": "/api?path=blocked"
+    },
+    {
+      "source": "/app.py",
+      "destination": "/api?path=blocked"
+    },
+    {
+      "source": "/run.py",
+      "destination": "/api?path=blocked"
+    },
+    {
+      "source": "/requirements.txt",
+      "destination": "/api?path=blocked"
+    },
+    {
+      "source": "/pyproject.toml",
+      "destination": "/api?path=blocked"
+    },
+    {
+      "source": "/uv.lock",
+      "destination": "/api?path=blocked"
+    },
+    {
+      "source": "/Procfile",
+      "destination": "/api?path=blocked"
+    },
+    {
+      "source": "/vercel.json",
+      "destination": "/api?path=blocked"
     }
   ],
   "headers": [
     {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [
-        { "key": "Access-Control-Allow-Credentials", "value": "true" },
-        { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET,OPTIONS,PATCH,DELETE,POST,PUT,HEAD" },
         { "key": "Access-Control-Allow-Headers", "value": "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization, X-Brand-Key, x-brand-key" }
       ]
@@ -42,8 +92,6 @@
     {
       "source": "/api",
       "headers": [
-        { "key": "Access-Control-Allow-Credentials", "value": "true" },
-        { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET,OPTIONS,PATCH,DELETE,POST,PUT,HEAD" },
         { "key": "Access-Control-Allow-Headers", "value": "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version, Authorization, X-Brand-Key, x-brand-key" }
       ]

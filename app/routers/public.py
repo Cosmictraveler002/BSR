@@ -1,4 +1,5 @@
 import json
+import re
 import random
 import datetime
 from typing import List, Optional
@@ -10,7 +11,7 @@ from app.database import get_db
 from app.models import Order, Reservation, PrivateEvent
 from app.core.config import settings
 from app.core.limiter import limiter
-from app.core.db_sync import bump_db_revision
+from app.core.db_sync import bump_db_revision, record_order_sync_event
 from app.core.firestore_db import save_document, get_document, get_next_id
 from app.schemas import (
     OrderCreate, OrderOut, OrderItemSchema,
@@ -42,9 +43,10 @@ def get_firebase_web_config():
 VALID_COUPONS = {
 }
 
+import os
 import secrets
 
-# Official Menu Catalog Prices for Server-Side Validation
+# Official Menu Catalog Prices for Server-Side Validation (loaded from menu_schema.json + legacy keys)
 MENU_PRICES = {
     "Sorshe Ilish": 850.0,
     "Kosha Mangsho": 750.0,
@@ -54,6 +56,41 @@ MENU_PRICES = {
     "Basmati Rice": 120.0,
     "Luchi": 40.0,
 }
+MENU_PRICES_BY_ID = {}
+
+
+def _load_menu_catalog_prices():
+    """Loads canonical item and variant prices from menu_schema.json into MENU_PRICES."""
+    schema_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "menu_schema.json")
+    if not os.path.exists(schema_path):
+        return
+    try:
+        with open(schema_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        for cat in data.get("categories", []):
+            for sub in cat.get("subcategories", []):
+                for item in sub.get("items", []):
+                    variants = item.get("variants")
+                    if variants:
+                        for v in variants:
+                            v_price = float(v["price"])
+                            if v.get("id"):
+                                MENU_PRICES_BY_ID[v["id"]] = v_price
+                            if v.get("cart_name"):
+                                MENU_PRICES[v["cart_name"]] = v_price
+                    else:
+                        i_price = float(item["price"])
+                        if item.get("id"):
+                            MENU_PRICES_BY_ID[item["id"]] = i_price
+                        if item.get("cart_name"):
+                            MENU_PRICES[item["cart_name"]] = i_price
+                        if item.get("name") and item["name"] not in MENU_PRICES:
+                            MENU_PRICES[item["name"]] = i_price
+    except Exception as exc:
+        print(f"[!] Failed to load menu_schema.json prices: {exc}")
+
+
+_load_menu_catalog_prices()
 
 OUTLET_ALIAS_MAP = {
     "OUTLET-01": "KL01",
@@ -98,8 +135,8 @@ def create_order(request: Request, order_data: OrderCreate, db: Session = Depend
             detail="Order must contain at least one food item."
         )
 
-    brand = order_data.brand or "restaurant"
-    norm_outlet = normalize_outlet_code(order_data.outlet_id, brand=brand)
+    norm_outlet = normalize_outlet_code(order_data.outlet_id, brand=order_data.brand)
+    brand = "cafe" if norm_outlet == "MM01" else (order_data.brand or "restaurant")
 
     # External Client / Brand Verification (e.g. Meet Me Cafe)
     brand_key = request.headers.get("X-Brand-Key") or request.headers.get("x-brand-key")
@@ -134,7 +171,7 @@ def create_order(request: Request, order_data: OrderCreate, db: Session = Depend
     items_validated = []
     subtotal = 0.0
     for item in order_data.items:
-        canonical_price = MENU_PRICES.get(item.name, item.price)
+        canonical_price = MENU_PRICES_BY_ID.get(item.id, MENU_PRICES.get(item.name, item.price))
         line_subtotal = round(canonical_price * item.qty, 2)
         subtotal += line_subtotal
         items_validated.append({
@@ -182,8 +219,9 @@ def create_order(request: Request, order_data: OrderCreate, db: Session = Depend
     }
 
     # Save to Firestore
-    save_document("orders", order_id, order_dict)
-    bump_db_revision()
+    fs_ok = save_document("orders", order_id, order_dict)
+    sqlite_ok: Optional[bool] = None
+    sync_err: Optional[str] = None
 
     if not settings.IS_VERCEL:
         new_order = Order(
@@ -207,8 +245,25 @@ def create_order(request: Request, order_data: OrderCreate, db: Session = Depend
             db.add(new_order)
             db.commit()
             db.refresh(new_order)
+            sqlite_ok = True
         except Exception as e:
             db.rollback()
+            sqlite_ok = False
+            sync_err = f"SQLite write failed: {type(e).__name__}"
+            print(f"[!] Order SQLite write error [{order_id}]: {e}")
+
+    if settings.USE_FIRESTORE and not fs_ok and not sync_err:
+        sync_err = "Firestore sync write unavailable or failed."
+
+    record_order_sync_event(norm_outlet, order_id, sqlite_ok=sqlite_ok, firestore_ok=fs_ok, error=sync_err)
+
+    if (settings.IS_VERCEL and not fs_ok) or (not settings.IS_VERCEL and not sqlite_ok and not fs_ok):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Order could not be persisted to the primary database."
+        )
+
+    bump_db_revision()
 
     return OrderOut(
         id=order_id,
@@ -228,16 +283,36 @@ def create_order(request: Request, order_data: OrderCreate, db: Session = Depend
         created_at=created_at_dt
     )
 
+_SAFE_ORDER_ID_RE = re.compile(r"^[A-Za-z0-9_-]{3,64}$")
+_SAFE_PHONE_QUERY_RE = re.compile(r"^\+?[0-9\s\-().]{3,25}$")
+
+
 def _normalize_phone(p: Optional[str]) -> str:
     if not p:
         return ""
     return "".join(c for c in p if c.isdigit())
 
+
+def _validate_order_query_inputs(order_id: str, phone: Optional[str]) -> None:
+    if not _SAFE_ORDER_ID_RE.fullmatch((order_id or "").strip()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid order ID format."
+        )
+    if phone is not None and phone.strip() and not _SAFE_PHONE_QUERY_RE.fullmatch(phone.strip()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid phone parameter format."
+        )
+
+
 @router.get("/orders/{order_id}", response_model=OrderOut)
 def get_order_by_id(order_id: str, phone: Optional[str] = None, db: Session = Depends(get_db)):
     """Retrieves a single order by ID with optional phone verification for IDOR protection."""
+    _validate_order_query_inputs(order_id, phone)
+    clean_order_id = order_id.strip()
     norm_phone = _normalize_phone(phone)
-    fs_order = get_document("orders", order_id)
+    fs_order = get_document("orders", clean_order_id)
     if fs_order:
         fs_phone_norm = _normalize_phone(fs_order.get("customer_phone"))
         if not norm_phone or fs_phone_norm == norm_phone:
@@ -270,12 +345,8 @@ def get_order_by_id(order_id: str, phone: Optional[str] = None, db: Session = De
             )
 
     if not settings.IS_VERCEL:
-        query = db.query(Order).filter(Order.id == order_id)
-        if phone:
-            query = query.filter(Order.customer_phone == phone.strip())
-        
-        order = query.first()
-        if order:
+        order = db.query(Order).filter(Order.id == clean_order_id).first()
+        if order and (not norm_phone or _normalize_phone(order.customer_phone) == norm_phone):
             items = [OrderItemSchema(**i) for i in json.loads(order.items_json)]
             return OrderOut(
                 id=order.id,
@@ -297,7 +368,7 @@ def get_order_by_id(order_id: str, phone: Optional[str] = None, db: Session = De
 
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Order with ID '{order_id}' was not found or verification failed."
+        detail="Requested order was not found or verification failed."
     )
 
 @router.post("/reservations", response_model=ReservationOut, status_code=status.HTTP_201_CREATED)
@@ -381,6 +452,11 @@ def create_reservation(request: Request, res_data: ReservationCreate, db: Sessio
 @router.get("/reservations/{res_id}", response_model=ReservationOut)
 def get_reservation_by_id(res_id: int, phone: Optional[str] = None, db: Session = Depends(get_db)):
     """Retrieves table reservation details by ID with optional phone verification."""
+    if phone is not None and phone.strip() and not _SAFE_PHONE_QUERY_RE.fullmatch(phone.strip()):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid phone parameter format."
+        )
     norm_phone = _normalize_phone(phone)
     fs_res = get_document("reservations", str(res_id))
     if fs_res:
@@ -504,18 +580,23 @@ async def api_root_post_fallback(request: Request, db: Session = Depends(get_db)
     Not Allowed is never returned.
     """
     path_param = request.query_params.get("path", "").strip().strip("/")
-    if path_param in ("orders", "orders/"):
-        body = await request.json()
-        order_in = OrderCreate(**body)
-        return create_order(request, order_in, db)
-    elif path_param in ("reservations", "reservations/"):
-        body = await request.json()
-        res_in = ReservationCreate(**body)
-        return create_reservation(request, res_in, db)
-    elif path_param in ("private-events", "private-events/", "events", "events/"):
-        body = await request.json()
-        ev_in = PrivateEventCreate(**body)
-        return create_private_event(request, ev_in, db)
+    if path_param:
+        if path_param == "orders":
+            body = await request.json()
+            order_in = OrderCreate(**body)
+            return create_order(request, order_in, db)
+        elif path_param == "reservations":
+            body = await request.json()
+            res_in = ReservationCreate(**body)
+            return create_reservation(request, res_in, db)
+        elif path_param in ("private-events", "events"):
+            body = await request.json()
+            ev_in = PrivateEventCreate(**body)
+            return create_private_event(request, ev_in, db)
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": "Invalid path parameter for POST /api."}
+        )
 
     # Fallback to inspecting JSON body structure
     try:

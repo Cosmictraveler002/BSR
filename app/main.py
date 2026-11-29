@@ -1,4 +1,5 @@
 import os
+import re
 import datetime
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import RedirectResponse, JSONResponse
@@ -87,6 +88,9 @@ app.add_middleware(
 
 from urllib.parse import parse_qs, urlencode, urlparse
 
+_SAFE_REWRITE_PATH_RE = re.compile(r"^[A-Za-z0-9_./+%-]{1,200}$")
+
+
 # ASGI Middleware to adjust scope['path'] to match the original requested URL on Vercel
 class VercelPathMiddleware:
     """
@@ -98,6 +102,14 @@ class VercelPathMiddleware:
     """
     def __init__(self, app):
         self.app = app
+
+    @staticmethod
+    def _is_safe_rewrite_target(val: str) -> bool:
+        if not val or ".." in val or "\\" in val or "//" in val:
+            return False
+        if re.search(r'[<>"\'\x00]', val):
+            return False
+        return bool(_SAFE_REWRITE_PATH_RE.fullmatch(val.split("?")[0]))
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":
@@ -111,6 +123,13 @@ class VercelPathMiddleware:
                 if "path" in params and params["path"]:
                     val = params["path"][0]
                     if val:
+                        if not self._is_safe_rewrite_target(val):
+                            res = JSONResponse(
+                                status_code=400,
+                                content={"detail": "Invalid path query parameter."}
+                            )
+                            await res(scope, receive, send)
+                            return
                         if val == "reserve" or val.startswith("reserve/"):
                             original_path = f"/{val.lstrip('/')}"
                         elif val == "api" or val.startswith("api/"):
@@ -125,8 +144,8 @@ class VercelPathMiddleware:
             if not original_path:
                 for h in [b"x-vercel-forwarded-path", b"x-forwarded-path", b"x-forwarded-uri", b"x-original-uri"]:
                     if h in headers:
-                        v = headers[h].decode("utf-8")
-                        if v and v != "/api" and v != "/api/":
+                        v = headers[h].decode("utf-8", errors="ignore")
+                        if v and v != "/api" and v != "/api/" and self._is_safe_rewrite_target(v):
                             original_path = v
                             break
 
@@ -134,9 +153,9 @@ class VercelPathMiddleware:
             if not original_path:
                 for h in [b"x-forwarded-url", b"x-original-url"]:
                     if h in headers:
-                        url_str = headers[h].decode("utf-8")
+                        url_str = headers[h].decode("utf-8", errors="ignore")
                         v = urlparse(url_str).path
-                        if v and v != "/api" and v != "/api/":
+                        if v and v != "/api" and v != "/api/" and self._is_safe_rewrite_target(v):
                             original_path = v
                             break
 
@@ -163,6 +182,17 @@ def admin_redirect():
 def serve_admin_page():
     if os.path.exists("admin.html"):
         return FileResponse("admin.html")
+    return RedirectResponse(url="/")
+
+@app.get("/menu", include_in_schema=False)
+@app.get("/menu/", include_in_schema=False)
+def menu_redirect():
+    return RedirectResponse(url="/menu.html", status_code=303)
+
+@app.get("/menu.html", include_in_schema=False)
+def serve_menu_page():
+    if os.path.exists("menu.html"):
+        return FileResponse("menu.html")
     return RedirectResponse(url="/")
 
 # Mount Routers

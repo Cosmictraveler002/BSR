@@ -5,18 +5,23 @@ from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 def sanitize_text(v: Optional[str]) -> Optional[str]:
-    """Strip HTML/script tags from input strings to prevent XSS injection.
-    Does NOT entity-encode characters — normal punctuation (&, ', ", etc.)
-    is preserved as-is so user data (names, addresses) reaches the database intact.
+    """Strip HTML/script tags (including nested/unclosed tags) and active URI schemes.
+    Does NOT entity-encode characters — normal punctuation (&, ', ", >, 5 > 3)
+    is preserved as-is so user data reaches the database intact.
     Display-side escaping is handled by escapeHtml() in the frontend JS."""
     if v is None:
         return None
-    cleaned = v.strip()
-    # Remove null bytes
-    cleaned = cleaned.replace('\x00', '')
-    # Strip HTML/script tags (e.g. <script>, <img>, <b>, </div>)
-    cleaned = re.sub(r'<[^>]*>', '', cleaned)
-    return cleaned
+    cleaned = str(v).strip().replace('\x00', '')
+    # Iteratively strip complete HTML/XML tags to block nested-tag smuggling (e.g. <scr<script>ipt>)
+    prev = None
+    while prev != cleaned:
+        prev = cleaned
+        cleaned = re.sub(r'<[^>]*>', '', cleaned)
+    # Strip any remaining unclosed tag starter like "<script..." or "<img src=x onerror=..."
+    cleaned = re.sub(r'<[a-zA-Z!/\?][^>]*$', '', cleaned)
+    # Neutralize dangerous active URI schemes in text payloads
+    cleaned = re.sub(r'(?i)\b(?:javascript|vbscript)\s*:', '', cleaned)
+    return cleaned.strip()
 
 def validate_brand_field(v: Optional[str]) -> str:
     """Strict whitelist: only 'restaurant' or 'cafe' allowed, defaults to 'restaurant'."""

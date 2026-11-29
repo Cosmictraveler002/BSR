@@ -16,19 +16,31 @@ test_*.py
 tests/
 test_*.js
 
-# Implementation Planning & Scratch Artifacts
+# Documentation, Architecture, Prompt Specs & Planning Artifacts
+*.md
 implementation_plan.md
 walkthrough.md
+prompt.md
+TECH_STACK_AND_ARCHITECTURE.md
+vulnerabilities.md
 scratch/
 
-# SQLite Databases & Credentials (ENV Secrets)
+# Local Databases, Credentials, API Keys & Security/Migration Scripts
 *.db
+*.db-*
 *.sqlite3
+*.sqlite3-*
 .env
 .env.*
 serviceAccountKey.json
 *.json.key
+firestore.rules
+scripts/
 
+# Unreferenced Raw Menu Source Images (menu_schema.json / menu-data.js are used at runtime)
+menu-04.jpg.jpeg
+menu-05.jpg.jpeg
+menu-06.jpg.jpeg
 
 # Logs & Temporary Data
 *.log

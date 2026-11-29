@@ -55,10 +55,17 @@ def log_audit(db: Optional[Session], ip_address: str, username: str, action: str
     """Utility function to append entries to the server AuditLog.
     On Vercel, saves directly to Firestore. Locally, saves to SQLite + syncs to Firestore."""
     def _clean(val):
-        """Strip HTML/script tags only — preserve normal text in audit records."""
+        """Iteratively strip HTML/script tags (including nested/unclosed) — preserve normal audit text."""
         if not val:
             return val
-        return re.sub(r'<[^>]*>', '', val.strip().replace('\x00', ''))
+        cleaned = str(val).strip().replace('\x00', '')
+        prev = None
+        while prev != cleaned:
+            prev = cleaned
+            cleaned = re.sub(r'<[^>]*>', '', cleaned)
+        cleaned = re.sub(r'<[a-zA-Z!/\?][^>]*$', '', cleaned)
+        cleaned = re.sub(r'(?i)\b(?:javascript|vbscript)\s*:', '', cleaned)
+        return cleaned.strip()
 
     safe_ip = _clean(ip_address) or "unknown"
     safe_username = _clean(username) or "system"
@@ -93,10 +100,13 @@ def log_audit(db: Optional[Session], ip_address: str, username: str, action: str
         print(f"Error recording audit log: {e}")
 
 def get_client_ip(request: Request) -> str:
-    """Retrieves client IP address considering proxy headers."""
+    """Retrieves client IP address considering proxy headers, stripped of non-IP characters."""
     forwarded = request.headers.get("X-Forwarded-For")
     if forwarded:
-        return forwarded.split(",")[0].strip()
+        candidate = forwarded.split(",")[0].strip()
+        clean_ip = re.sub(r'[^0-9a-fA-F.:]', '', candidate)
+        if clean_ip:
+            return clean_ip[:45]
     return request.client.host if request.client else "127.0.0.1"
 
 def get_current_admin(request: Request, db: Session = Depends(get_db)) -> AdminUser:

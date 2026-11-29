@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu - বাঙালির শখের রান্নাঘর</title>
+    <meta name="description" content="Complete menu of বাঙালির শখের রান্নাঘর — breakfast, snacks, starters, burgers, momo, noodles, rice, biryani, curries, beverages, and desserts.">
+
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;700&family=Montserrat:wght@700;900&family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Serif+Bengali:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css?v=20261129e">
+</head>
+
+<body class="menu-page-body">
+    <div id="custom-cursor" class="custom-cursor"></div>
+    <div id="custom-cursor-follower" class="custom-cursor-follower"></div>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="index.html" class="brand-logo" aria-label="বাঙালির শখের রান্নাঘর Home">
+                <img src="BSR 01 cmyk.png" alt="বাঙালির শখের রান্নাঘর" class="brand-logo-img">
+            </a>
+
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="menu.html" class="nav-link" aria-current="page">Menu</a>
+                <a href="index.html#heritage" class="nav-link">Heritage</a>
+                <a href="checkout.html" class="nav-link">Checkout</a>
+                <a href="index.html#contact" class="nav-link">Contacts</a>
+            </nav>
+
+            <div class="header-actions">
+                <button id="orders-history-btn" class="cart-icon-btn" title="View Order History"
+                    aria-label="View Order History">
+                    <span class="material-symbols-outlined">receipt_long</span>
+                    <span id="orders-badge" class="cart-badge hidden"
+                        style="background-color: var(--color-primary);">0</span>
+                </button>
+
+                <button id="cart-btn" class="cart-icon-btn" aria-label="View Cart">
+                    <span class="material-symbols-outlined">shopping_bag</span>
+                    <span id="cart-badge" class="cart-badge hidden">0</span>
+                </button>
+
+                <a href="checkout.html" class="btn btn-primary">Checkout</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="full-menu-main">
+        <div class="container">
+            <div class="full-menu-top">
+                <h1 class="full-menu-title">Menu</h1>
+
+                <div class="full-menu-search-field">
+                    <label for="full-menu-search" class="full-menu-search-label">Search dishes</label>
+                    <input type="search" id="full-menu-search" class="full-menu-search-input"
+                        placeholder="Search by dish or category">
+                </div>
+            </div>
+
+            <div id="full-menu-filters" class="full-menu-filter-bar" role="region" aria-label="Menu categories"></div>
+
+            <div id="full-menu-content" aria-live="polite"></div>
+        </div>
+    </main>
+
+    <!-- Cart Drawer -->
+    <div id="cart-drawer" class="drawer-backdrop">
+        <div class="drawer-content">
+            <div>
+                <div class="drawer-header">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span class="material-symbols-outlined"
+                            style="color: var(--color-secondary);">shopping_bag</span>
+                        <h3 class="font-bengali" style="font-size: 1.25rem; font-weight: 700;">Your Order Cart</h3>
+                    </div>
+                    <button id="close-cart-btn" class="modal-close-btn" aria-label="Close Cart">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <div id="cart-items" class="drawer-body" style="padding-top: 16px;">
+                    <p id="empty-cart-msg" style="color: var(--color-text-muted); text-align: center; padding: 32px 0;">
+                        Your cart is currently empty.</p>
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--color-border-subtle); padding-top: 16px;">
+                <div
+                    style="display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--color-text-muted); margin-bottom: 6px;">
+                    <span>Subtotal:</span>
+                    <span id="cart-subtotal-val">₹0</span>
+                </div>
+                <div
+                    style="display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 700; margin-bottom: 16px;">
+                    <span>Total Amount:</span>
+                    <span id="cart-total" style="color: var(--color-secondary);">₹0</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button id="clear-cart-btn" class="btn btn-outline"
+                        style="flex: 1; padding: 10px; font-size: 0.8rem;">Clear</button>
+                    <button id="checkout-btn" class="btn btn-secondary" style="flex: 2;">Proceed to Checkout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal" class="modal-backdrop">
+        <div class="modal-box checkout-modal-box">
+            <button id="close-checkout-btn" class="modal-close-btn" aria-label="Close Checkout">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+
+            <div style="margin-bottom: 20px;">
+                <h3 class="font-bengali" style="font-size: 1.6rem; font-weight: 700;">Complete Your Order</h3>
+            </div>
+
+            <div class="checkout-grid">
+                <form id="checkout-form" class="checkout-form">
+                    <h4 class="checkout-section-title"><span class="material-symbols-outlined">person</span> Customer
+                        Information</h4>
+
+                    <div class="form-group">
+                        <label class="form-label" for="chk-name">Full Name *</label>
+                        <input type="text" id="chk-name" required placeholder="e.g. Anirban Roy" class="form-input">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="chk-phone">Phone Number *</label>
+                            <input type="tel" id="chk-phone" required placeholder="+91 98765 43210" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="chk-email">Email Address</label>
+                            <input type="email" id="chk-email" placeholder="name@example.com" class="form-input">
+                        </div>
+                    </div>
+
+                    <h4 class="checkout-section-title" style="margin-top: 20px;"><span
+                            class="material-symbols-outlined">local_shipping</span> Order Type & Outlet Branch</h4>
+
+                    <div class="form-group">
+                        <label class="form-label" for="chk-outlet-id">Restaurant Outlet Branch *</label>
+                        <select id="chk-outlet-id" class="form-input" style="cursor: pointer;">
+                            <option value="KL01" selected>BSR Kalyani Main (KL01)</option>
+                            <option value="KL02">BSR Kalyani Branch 2 (KL02)</option>
+                            <option value="MM01">Meet Me Kalyani (MM01) - Cafe</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="order-type-selector">
+                            <label class="radio-card">
+                                <input type="radio" name="order-type" value="Delivery" checked>
+                                <span class="material-symbols-outlined">delivery_dining</span>
+                                <span>Home Delivery</span>
+                            </label>
+                            <label class="radio-card">
+                                <input type="radio" name="order-type" value="Dine-In">
+                                <span class="material-symbols-outlined">restaurant</span>
+                                <span>Dine-In Table</span>
+                            </label>
+                            <label class="radio-card">
+                                <input type="radio" name="order-type" value="Takeaway">
+                                <span class="material-symbols-outlined">shopping_bag</span>
+                                <span>Takeaway</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" id="chk-address-label" for="chk-address">Delivery Address / Table No. *</label>
+                        <input type="text" id="chk-address" required
+                            placeholder="Enter full delivery address in Kalyani or Table No." class="form-input">
+                    </div>
+
+                    <h4 class="checkout-section-title" style="margin-top: 20px;"><span
+                            class="material-symbols-outlined">payments</span> Select Payment Method</h4>
+                    <div class="payment-options">
+                        <label class="payment-card">
+                            <input type="radio" name="payment-method" value="UPI / QR Code" checked>
+                            <span class="material-symbols-outlined" style="color: #16a34a;">qr_code_scanner</span>
+                            <div class="payment-info">
+                                <strong>UPI / GPay / PhonePe</strong>
+                                <span>Instant scan & pay</span>
+                            </div>
+                        </label>
+                        <label class="payment-card">
+                            <input type="radio" name="payment-method" value="Credit / Debit Card">
+                            <span class="material-symbols-outlined" style="color: #2563eb;">credit_card</span>
+                            <div class="payment-info">
+                                <strong>Credit / Debit Card</strong>
+                                <span>Visa, MasterCard, RuPay</span>
+                            </div>
+                        </label>
+                        <label class="payment-card">
+                            <input type="radio" name="payment-method" value="Cash on Delivery">
+                            <span class="material-symbols-outlined"
+                                style="color: var(--color-secondary);">payments</span>
+                            <div class="payment-info">
+                                <strong>Cash / Pay at Counter</strong>
+                                <span>Pay cash upon delivery</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-secondary"
+                        style="width: 100%; margin-top: 24px; padding: 14px; font-size: 1rem; font-weight: 700;">
+                        <span class="material-symbols-outlined">lock</span> Place Order & Save to Database
+                    </button>
+                </form>
+
+                <div class="checkout-summary-box">
+                    <h4 class="checkout-section-title"><span class="material-symbols-outlined">shopping_cart</span>
+                        Order Summary</h4>
+                    <div id="checkout-item-list" class="checkout-item-list"></div>
+
+                    <div class="bill-details" style="margin-top: 20px;">
+                        <div class="bill-row">
+                            <span>Subtotal</span>
+                            <span id="chk-subtotal">₹0</span>
+                        </div>
+                        <div class="bill-row">
+                            <span>Taxes & GST (5%)</span>
+                            <span id="chk-tax">₹0</span>
+                        </div>
+                        <div class="bill-row">
+                            <span>Packaging & Delivery</span>
+                            <span id="chk-delivery">₹40</span>
+                        </div>
+                        <div class="bill-row discount-row hidden" id="discount-container">
+                            <span>Promo Discount</span>
+                            <span id="chk-discount" style="color: #16a34a; font-weight: 700;">-₹0</span>
+                        </div>
+                        <hr style="border: none; border-top: 1px solid var(--color-border-subtle); margin: 12px 0;">
+                        <div class="bill-row total-row">
+                            <strong>Total Amount</strong>
+                            <strong id="chk-final-total"
+                                style="color: var(--color-secondary); font-size: 1.3rem;">₹0</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Digital Receipt Modal -->
+    <div id="receipt-modal" class="modal-backdrop">
+        <div class="modal-box" style="max-width: 580px; padding: 32px;">
+            <button id="close-receipt-btn" class="modal-close-btn" aria-label="Close Receipt">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <div class="success-icon-badge">
+                    <span class="material-symbols-outlined" style="font-size: 40px; color: #16a34a;">check_circle</span>
+                </div>
+                <h3 class="font-bengali" style="font-size: 1.6rem; font-weight: 700; margin-top: 6px;">Order Confirmed!
+                </h3>
+                <p style="color: var(--color-text-muted); font-size: 0.85rem;">Your order has been recorded in the
+                    system.</p>
+            </div>
+
+            <div class="order-tracker">
+                <div class="tracker-step completed">
+                    <span class="step-dot"></span>
+                    <span>Order Placed</span>
+                </div>
+                <div class="tracker-step active">
+                    <span class="step-dot"></span>
+                    <span>Kitchen Prep</span>
+                </div>
+                <div class="tracker-step">
+                    <span class="step-dot"></span>
+                    <span>Ready</span>
+                </div>
+            </div>
+
+            <div id="receipt-details" class="receipt-card"></div>
+
+            <div style="display: flex; gap: 12px; margin-top: 20px;">
+                <button id="print-receipt-btn" class="btn btn-outline"
+                    style="flex: 1; padding: 10px; font-size: 0.85rem;">
+                    <span class="material-symbols-outlined" style="font-size: 18px;">print</span> Print Receipt
+                </button>
+                <button id="view-orders-btn" class="btn btn-secondary"
+                    style="flex: 1; padding: 10px; font-size: 0.85rem;">
+                    View My Orders
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order History Modal -->
+    <div id="history-modal" class="modal-backdrop">
+        <div class="modal-box" style="max-width: 650px; max-height: 85vh; overflow-y: auto; padding: 32px;">
+            <button id="close-history-btn" class="modal-close-btn" aria-label="Close Order History">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+            <div style="margin-bottom: 20px;">
+                <h3 class="font-bengali" style="font-size: 1.6rem; font-weight: 700;">My Past Orders</h3>
+            </div>
+            <div id="history-list" class="history-list"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast-notification">
+        <span class="material-symbols-outlined" style="color: var(--color-secondary);">check_circle</span>
+        <span id="toast-message">Item added to cart!</span>
+    </div>
+
+    <!-- Site Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-top">
+                <div>
+                    <h3 class="font-bengali" style="font-size: 1.5rem; font-weight: 700;">বাঙালির শখের রান্নাঘর</h3>
+                    <p style="font-size: 0.8rem; opacity: 0.75; margin-top: 4px;">Kalyani, West Bengal</p>
+                </div>
+                <div style="display: flex; gap: 16px;">
+                    <a href="index.html" class="nav-link" style="color: #ffffff;">Home</a>
+                    <a href="menu.html" class="nav-link" style="color: #ffffff;">Menu</a>
+                    <a href="checkout.html" class="nav-link" style="color: #ffffff;">Checkout</a>
+                    <a href="admin.html" class="nav-link desktop-only hide-on-mobile" style="color: #ffffff; font-weight: 600;">Admin Portal</a>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>© 2026 বাঙালির শখের রান্নাঘর. All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile Bottom Navigation">
+        <a href="index.html" class="mobile-nav-item">
+            <span class="material-symbols-outlined">home</span>
+            <span>Home</span>
+        </a>
+        <a href="menu.html" class="mobile-nav-item active">
+            <span class="material-symbols-outlined">restaurant_menu</span>
+            <span>Menu</span>
+        </a>
+        <a href="checkout.html" class="mobile-nav-item">
+            <span class="material-symbols-outlined">receipt_long</span>
+            <span>Checkout</span>
+        </a>
+        <a href="#" class="mobile-nav-item" id="mnav-cart">
+            <div style="position: relative; display: inline-flex;">
+                <span class="material-symbols-outlined">shopping_bag</span>
+                <span id="mobile-cart-badge" class="cart-badge hidden"
+                    style="position: absolute; top: -6px; right: -8px; font-size: 10px; padding: 2px 5px;">0</span>
+            </div>
+            <span>Cart</span>
+        </a>
+    </nav>
+
+    <script src="menu-data.js?v=20261129b"></script>
+    <script src="script.js?v=20261129e"></script>
+</body>
+
+</html>

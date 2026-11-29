@@ -433,6 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Scroll spy for mobile bottom nav active state
     window.addEventListener('scroll', throttle(() => {
+        if (document.body.classList.contains('menu-page-body') || document.body.classList.contains('checkout-page-body')) return;
         if (window.innerWidth <= 768 && (!userSelectedMobileNav || userSelectedMobileNav === mnavHome || userSelectedMobileNav === mnavMenu)) {
             const menuSection = document.getElementById('menu');
             if (menuSection) {
@@ -769,9 +770,44 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         saveOrder: function (orderRecord) {
             const orders = this.getOrders();
-            orders.unshift(orderRecord); // Newest order first
+            const normalizedRecord = {
+                ...orderRecord,
+                phone: orderRecord.phone || orderRecord.customer_phone || '',
+                customerName: orderRecord.customerName || orderRecord.customer_name || '',
+                orderType: orderRecord.orderType || orderRecord.order_type || 'Delivery',
+                finalTotal: orderRecord.finalTotal ?? orderRecord.final_total ?? orderRecord.total ?? 0,
+                status: orderRecord.status || 'Confirmed',
+                items: (orderRecord.items || []).map(it => ({
+                    ...it,
+                    quantity: it.quantity ?? it.qty ?? 1
+                }))
+            };
+            const existingIdx = orders.findIndex(o => String(o.id) === String(normalizedRecord.id));
+            if (existingIdx >= 0) {
+                orders[existingIdx] = { ...orders[existingIdx], ...normalizedRecord };
+            } else {
+                orders.unshift(normalizedRecord); // Newest order first
+                try {
+                    const notified = JSON.parse(localStorage.getItem('bsr_notified_order_statuses') || '{}');
+                    notified[`${normalizedRecord.id}:${normalizedRecord.status}`] = Date.now();
+                    localStorage.setItem('bsr_notified_order_statuses', JSON.stringify(notified));
+                } catch (e) {}
+            }
             localStorage.setItem('bsr_orders', JSON.stringify(orders));
             return orders;
+        },
+        updateOrderStatus: function (orderId, newStatus) {
+            if (!orderId || !newStatus) return { changed: false, previousStatus: null, order: null };
+            const orders = this.getOrders();
+            const idx = orders.findIndex(o => String(o.id) === String(orderId));
+            if (idx < 0) return { changed: false, previousStatus: null, order: null };
+            const prevStatus = orders[idx].status || 'Confirmed';
+            const changed = prevStatus !== newStatus;
+            if (changed) {
+                orders[idx].status = newStatus;
+                localStorage.setItem('bsr_orders', JSON.stringify(orders));
+            }
+            return { changed, previousStatus: prevStatus, order: orders[idx] };
         },
         deleteOrder: function (orderId) {
             let orders = this.getOrders();
@@ -857,13 +893,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (panel === 'reservation' && reservationModal && reservationModal.classList.contains('active')) {
             reservationModal.classList.remove('active');
             document.body.style.overflow = '';
-            if (lenis) lenis.start();
+            startSmoothScroll();
             return;
         }
         if (panel === 'cart' && cartDrawer && cartDrawer.classList.contains('active')) {
             cartDrawer.classList.remove('active');
             document.body.style.overflow = '';
-            if (lenis) lenis.start();
+            startSmoothScroll();
             return;
         }
     });
@@ -876,26 +912,211 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Add to Cart Handlers
+    // Shared Add-to-Cart Helper
+    function addItemToCart({ id = '', name, price, image = '' }) {
+        if (!name || isNaN(price)) return;
+        const cleanId = id ? String(id) : '';
+        const existingItem = cart.find(item => (cleanId && item.id === cleanId) || item.name === name);
+        if (existingItem) {
+            existingItem.quantity += 1;
+        } else {
+            cart.push({ id: cleanId, name, price: Number(price), quantity: 1, image });
+        }
+
+        bsrDB.saveCart(cart);
+        updateCartUI();
+        showToast(`${name} added to cart!`);
+    }
+
+    // Track pointer travel so slider drags never trigger accidental card popups
+    let pointerDownPos = null;
+    let suppressNextCardClick = false;
+
+    document.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        suppressNextCardClick = false;
+    }, { capture: true, passive: true });
+
+    document.addEventListener('pointermove', (e) => {
+        if (!pointerDownPos) return;
+        const dx = Math.abs(e.clientX - pointerDownPos.x);
+        const dy = Math.abs(e.clientY - pointerDownPos.y);
+        if (dx > 6 || dy > 6) {
+            suppressNextCardClick = true;
+        }
+    }, { capture: true, passive: true });
+
+    document.addEventListener('pointerup', () => {
+        pointerDownPos = null;
+        if (suppressNextCardClick) {
+            setTimeout(() => { suppressNextCardClick = false; }, 50);
+        }
+    }, { capture: true, passive: true });
+
+    document.addEventListener('pointercancel', () => {
+        pointerDownPos = null;
+        suppressNextCardClick = false;
+    }, { capture: true, passive: true });
+
+    // Card-Click Confirmation Popup ("Add to cart ?")
+    let cartConfirmModal = null;
+    let pendingCartConfirmItem = null;
+    let lastCartConfirmTrigger = null;
+
+    function ensureCartConfirmModal() {
+        if (cartConfirmModal) return cartConfirmModal;
+
+        const existing = document.getElementById('cart-confirm-modal');
+        if (existing) {
+            cartConfirmModal = existing;
+            return cartConfirmModal;
+        }
+
+        const backdrop = document.createElement('div');
+        backdrop.id = 'cart-confirm-modal';
+        backdrop.className = 'cart-confirm-backdrop';
+        backdrop.setAttribute('role', 'dialog');
+        backdrop.setAttribute('aria-modal', 'true');
+        backdrop.setAttribute('aria-labelledby', 'cart-confirm-title');
+        backdrop.setAttribute('hidden', '');
+
+        const box = document.createElement('div');
+        box.className = 'cart-confirm-box';
+
+        const titleEl = document.createElement('h3');
+        titleEl.id = 'cart-confirm-title';
+        titleEl.className = 'cart-confirm-title';
+        titleEl.textContent = 'Add to cart ?';
+
+        const itemWrap = document.createElement('div');
+        itemWrap.className = 'cart-confirm-item';
+
+        const nameEl = document.createElement('p');
+        nameEl.className = 'cart-confirm-dish-name';
+
+        const priceEl = document.createElement('p');
+        priceEl.className = 'cart-confirm-dish-price';
+
+        itemWrap.appendChild(nameEl);
+        itemWrap.appendChild(priceEl);
+
+        const actions = document.createElement('div');
+        actions.className = 'cart-confirm-actions';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'cart-confirm-cancel-btn';
+        cancelBtn.textContent = 'Cancel';
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = 'cart-confirm-ok-btn';
+        okBtn.textContent = 'OK';
+
+        actions.appendChild(cancelBtn);
+        actions.appendChild(okBtn);
+
+        box.appendChild(titleEl);
+        box.appendChild(itemWrap);
+        box.appendChild(actions);
+        backdrop.appendChild(box);
+        document.body.appendChild(backdrop);
+
+        cancelBtn.addEventListener('click', closeCartConfirmModal);
+        okBtn.addEventListener('click', () => {
+            const itemToAdd = pendingCartConfirmItem;
+            closeCartConfirmModal();
+            if (itemToAdd) {
+                addItemToCart(itemToAdd);
+            }
+        });
+
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) {
+                closeCartConfirmModal();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!cartConfirmModal || cartConfirmModal.hidden) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeCartConfirmModal();
+            } else if (e.key === 'Tab') {
+                if (e.shiftKey && document.activeElement === cancelBtn) {
+                    e.preventDefault();
+                    okBtn.focus();
+                } else if (!e.shiftKey && document.activeElement === okBtn) {
+                    e.preventDefault();
+                    cancelBtn.focus();
+                }
+            }
+        });
+
+        cartConfirmModal = backdrop;
+        return cartConfirmModal;
+    }
+
+    function closeCartConfirmModal() {
+        if (!cartConfirmModal) return;
+        cartConfirmModal.hidden = true;
+        cartConfirmModal.setAttribute('hidden', '');
+        pendingCartConfirmItem = null;
+        if (typeof startSmoothScroll === 'function') startSmoothScroll();
+        if (lastCartConfirmTrigger && typeof lastCartConfirmTrigger.focus === 'function') {
+            lastCartConfirmTrigger.focus();
+        }
+        lastCartConfirmTrigger = null;
+    }
+
+    function openAddToCartConfirm({ id = '', name, price, image = '' }, triggerEl = null) {
+        if (!name || isNaN(price)) return;
+        const modal = ensureCartConfirmModal();
+        pendingCartConfirmItem = { id, name, price: Number(price), image };
+        lastCartConfirmTrigger = triggerEl || document.activeElement;
+
+        const nameEl = modal.querySelector('.cart-confirm-dish-name');
+        const priceEl = modal.querySelector('.cart-confirm-dish-price');
+        if (nameEl) nameEl.textContent = name;
+        if (priceEl) priceEl.textContent = `₹${Number(price)}`;
+
+        modal.hidden = false;
+        modal.removeAttribute('hidden');
+        if (typeof stopSmoothScroll === 'function') stopSmoothScroll();
+
+        const okBtn = modal.querySelector('.cart-confirm-ok-btn');
+        if (okBtn && typeof okBtn.focus === 'function') okBtn.focus();
+    }
+
+    // Add to Cart Handlers (Homepage Cards)
     const addToCartBtns = document.querySelectorAll('.add-to-cart-btn');
     addToCartBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = btn.dataset.id || '';
             const name = btn.dataset.name;
-            const price = parseInt(btn.dataset.price);
-
+            const price = parseFloat(btn.dataset.price);
             const card = btn.closest('.dish-card');
-            const imgSrc = card ? card.querySelector('.dish-img-wrap img')?.src : '';
+            const imgSrc = card ? (card.querySelector('.dish-img-wrap img')?.src || '') : '';
+            addItemToCart({ id, name, price, image: imgSrc });
+        });
+    });
 
-            const existingItem = cart.find(item => item.name === name);
-            if (existingItem) {
-                existingItem.quantity += 1;
-            } else {
-                cart.push({ name, price, quantity: 1, image: imgSrc });
+    // Homepage Dish Card Click -> Confirmation Popup
+    document.querySelectorAll('.dish-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+            if (e.target.closest('.add-to-cart-btn')) return;
+            if (suppressNextCardClick) {
+                suppressNextCardClick = false;
+                return;
             }
-
-            bsrDB.saveCart(cart);
-            updateCartUI();
-            showToast(`${name} added to cart!`);
+            const addBtn = card.querySelector('.add-to-cart-btn');
+            if (!addBtn) return;
+            const id = addBtn.dataset.id || '';
+            const name = addBtn.dataset.name;
+            const price = parseFloat(addBtn.dataset.price);
+            const imgSrc = card.querySelector('.dish-img-wrap img')?.src || '';
+            openAddToCartConfirm({ id, name, price, image: imgSrc }, card);
         });
     });
 
@@ -1139,7 +1360,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 delivery_address: address || null,
                 table_number: orderType === 'Dine-In' ? address : null,
                 items: cart.map(item => ({
-                    id: String(item.id),
+                    id: item.id ? String(item.id) : '',
                     name: item.name,
                     price: item.price,
                     qty: item.quantity
@@ -1226,26 +1447,100 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let activeReceiptOrderId = null;
+    let activeStandaloneReceiptId = null;
+    let refreshStandaloneOrdersUI = null;
+
+    function getOrderStatusClass(status) {
+        return String(status || 'Confirmed').trim().toLowerCase().replace(/\s+/g, '-');
+    }
+
+    function syncReceiptTrackerUI(modalRoot, status) {
+        if (!modalRoot) return;
+        const normStatus = String(status || 'Confirmed').trim();
+        const isCancelled = normStatus === 'Cancelled';
+        const iconEl = modalRoot.querySelector('.success-icon-badge .material-symbols-outlined');
+        const labelEl = modalRoot.querySelector('.section-label');
+        const titleEl = modalRoot.querySelector('h3, h2');
+        const subtitleEl = titleEl ? titleEl.nextElementSibling : null;
+        const steps = modalRoot.querySelectorAll('.order-tracker .tracker-step');
+
+        if (iconEl) {
+            iconEl.textContent = isCancelled ? 'cancel' : 'check_circle';
+            iconEl.style.color = isCancelled ? 'var(--color-secondary)' : '#16a34a';
+        }
+        if (labelEl) {
+            labelEl.textContent = isCancelled ? 'Order Cancelled' : 'Saved in Database';
+            labelEl.style.backgroundColor = isCancelled ? 'rgba(187, 0, 36, 0.12)' : 'rgba(22, 163, 74, 0.12)';
+            labelEl.style.color = isCancelled ? 'var(--color-secondary)' : '#16a34a';
+        }
+        if (titleEl) {
+            titleEl.textContent = isCancelled ? 'Order Cancelled' : 'Order Confirmed!';
+        }
+        if (subtitleEl && subtitleEl.tagName === 'P') {
+            subtitleEl.textContent = isCancelled
+                ? 'This order was cancelled from the restaurant dashboard.'
+                : 'Your order has been recorded in the system.';
+        }
+
+        if (steps && steps.length >= 3) {
+            steps.forEach(s => {
+                s.classList.remove('completed', 'active', 'cancelled');
+            });
+            if (isCancelled) {
+                steps[0].classList.add('completed');
+                steps[1].classList.add('cancelled');
+                const midLabel = steps[1].querySelector('span:last-child');
+                if (midLabel) midLabel.textContent = 'Cancelled';
+                const endLabel = steps[2].querySelector('span:last-child');
+                if (endLabel) endLabel.textContent = 'Closed';
+            } else {
+                const midLabel = steps[1].querySelector('span:last-child');
+                if (midLabel) midLabel.textContent = 'Kitchen Prep';
+                const endLabel = steps[2].querySelector('span:last-child');
+                if (endLabel) endLabel.textContent = 'Ready';
+                steps[0].classList.add('completed');
+                if (normStatus === 'Kitchen Prep') {
+                    steps[1].classList.add('active');
+                } else if (normStatus === 'Out for Delivery') {
+                    steps[1].classList.add('completed');
+                    steps[2].classList.add('active');
+                } else if (normStatus === 'Completed') {
+                    steps[1].classList.add('completed');
+                    steps[2].classList.add('completed');
+                } else {
+                    steps[1].classList.add('active');
+                }
+            }
+        }
+    }
+
     // Render Digital Receipt
     function renderReceipt(order) {
         if (!receiptDetails) return;
+        activeReceiptOrderId = order.id || null;
+        syncReceiptTrackerUI(receiptModal, order.status || 'Confirmed');
 
-        let itemsHtml = order.items.map(item => `
+        let itemsHtml = (order.items || []).map(item => `
             <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 4px 0;">
-                <span>${item.name} × ${item.quantity}</span>
-                <strong>₹${item.price * item.quantity}</strong>
+                <span>${escapeHtml(item.name)} × ${item.quantity ?? item.qty ?? 1}</span>
+                <strong>₹${item.price * (item.quantity ?? item.qty ?? 1)}</strong>
             </div>
         `).join('');
 
+        const statusVal = order.status || 'Confirmed';
+        const statusCls = getOrderStatusClass(statusVal);
+
         receiptDetails.innerHTML = `
             <div style="border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 10px;">
-                <div style="display: flex; justify-content: space-between;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <strong>Order ID: ${escapeHtml(order.id)}</strong>
-                    <span style="color: var(--color-text-muted); font-size: 0.8rem;">${escapeHtml(order.date)}</span>
+                    <span class="status-badge ${statusCls}">${escapeHtml(statusVal)}</span>
                 </div>
+                <div style="color: var(--color-text-muted); font-size: 0.78rem; margin-top: 2px;">${escapeHtml(order.date || '')}</div>
                 <div style="font-size: 0.8rem; color: var(--color-text-muted); margin-top: 4px;">
-                    Customer: <strong>${escapeHtml(order.customerName)}</strong> (${escapeHtml(order.phone)})<br>
-                    ${escapeHtml(order.orderType)}: ${escapeHtml(order.address)}
+                    Customer: <strong>${escapeHtml(order.customerName || order.customer_name || '')}</strong> (${escapeHtml(order.phone || order.customer_phone || '')})<br>
+                    ${escapeHtml(order.orderType || order.order_type || '')}: ${escapeHtml(order.address || order.delivery_address || 'N/A')}
                 </div>
             </div>
 
@@ -1264,7 +1559,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span>₹${order.tax + order.deliveryFee}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.05rem; margin-top: 4px; color: var(--color-primary);">
-                    <span>Total Paid (${order.paymentMethod}):</span>
+                    <span>Total Paid (${escapeHtml(order.paymentMethod)}):</span>
                     <span style="color: var(--color-secondary);">₹${order.finalTotal}</span>
                 </div>
             </div>
@@ -1272,6 +1567,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function closeReceiptModal() {
+        activeReceiptOrderId = null;
         if (receiptModal) {
             receiptModal.classList.remove('active');
             document.body.style.overflow = '';
@@ -1300,9 +1596,209 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================================================
-    // --- Order History Database Viewer ---
+    // --- Order History Database Viewer & Live Consumer Order Sync ---
     // ==========================================================================
-    function openHistoryModal() {
+    let liveOrderAlertEl = null;
+    let lastLiveAlertTrigger = null;
+    let isConsumerOrderSyncRunning = false;
+    const knownOrderStatuses = {};
+
+    function snapshotKnownOrderStatuses(list) {
+        (list || bsrDB.getOrders()).forEach(o => {
+            if (o && o.id) {
+                knownOrderStatuses[String(o.id)] = o.status || 'Confirmed';
+            }
+        });
+    }
+    snapshotKnownOrderStatuses();
+
+    function getNotifiedStatusMap() {
+        try {
+            return JSON.parse(localStorage.getItem('bsr_notified_order_statuses') || '{}');
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function markStatusNotified(orderId, status) {
+        try {
+            const map = getNotifiedStatusMap();
+            map[`${orderId}:${status}`] = Date.now();
+            const entries = Object.entries(map).slice(-50);
+            localStorage.setItem('bsr_notified_order_statuses', JSON.stringify(Object.fromEntries(entries)));
+        } catch (e) {}
+    }
+
+    function closeLiveOrderAlert() {
+        if (!liveOrderAlertEl) return;
+        liveOrderAlertEl.hidden = true;
+        liveOrderAlertEl.setAttribute('hidden', '');
+        if (typeof startSmoothScroll === 'function') startSmoothScroll();
+        if (lastLiveAlertTrigger && typeof lastLiveAlertTrigger.focus === 'function') {
+            lastLiveAlertTrigger.focus();
+        }
+        lastLiveAlertTrigger = null;
+    }
+
+    function ensureLiveOrderAlertEl() {
+        if (liveOrderAlertEl) return liveOrderAlertEl;
+        const existing = document.getElementById('live-order-alert');
+        if (existing) {
+            liveOrderAlertEl = existing;
+            return liveOrderAlertEl;
+        }
+
+        const backdrop = document.createElement('div');
+        backdrop.id = 'live-order-alert';
+        backdrop.className = 'live-order-alert';
+        backdrop.setAttribute('role', 'dialog');
+        backdrop.setAttribute('aria-modal', 'true');
+        backdrop.setAttribute('aria-labelledby', 'live-order-alert-title');
+        backdrop.setAttribute('hidden', '');
+
+        const box = document.createElement('div');
+        box.className = 'live-order-alert-box';
+
+        const header = document.createElement('div');
+        header.className = 'live-order-alert-header';
+
+        const title = document.createElement('h3');
+        title.id = 'live-order-alert-title';
+        title.className = 'live-order-alert-title';
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'live-order-alert-close';
+        closeBtn.setAttribute('aria-label', 'Close order status popup');
+        closeBtn.textContent = '×';
+
+        header.appendChild(title);
+        header.appendChild(closeBtn);
+
+        const meta = document.createElement('div');
+        meta.className = 'live-order-alert-meta';
+
+        const orderIdEl = document.createElement('span');
+        orderIdEl.className = 'live-order-alert-order-id';
+
+        const statusBadgeEl = document.createElement('span');
+        statusBadgeEl.className = 'status-badge';
+
+        meta.appendChild(orderIdEl);
+        meta.appendChild(statusBadgeEl);
+
+        const body = document.createElement('p');
+        body.className = 'live-order-alert-body';
+
+        const actions = document.createElement('div');
+        actions.className = 'live-order-alert-actions';
+
+        const dismissBtn = document.createElement('button');
+        dismissBtn.type = 'button';
+        dismissBtn.className = 'live-order-alert-dismiss';
+        dismissBtn.textContent = 'Close';
+
+        const viewBtn = document.createElement('button');
+        viewBtn.type = 'button';
+        viewBtn.className = 'live-order-alert-btn';
+        viewBtn.textContent = 'View Orders';
+
+        actions.appendChild(dismissBtn);
+        actions.appendChild(viewBtn);
+
+        box.appendChild(header);
+        box.appendChild(meta);
+        box.appendChild(body);
+        box.appendChild(actions);
+        backdrop.appendChild(box);
+        document.body.appendChild(backdrop);
+
+        closeBtn.addEventListener('click', closeLiveOrderAlert);
+        dismissBtn.addEventListener('click', closeLiveOrderAlert);
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) closeLiveOrderAlert();
+        });
+        viewBtn.addEventListener('click', () => {
+            closeLiveOrderAlert();
+            if (historyModal) {
+                openHistoryModal();
+            } else {
+                const pastSection = document.getElementById('past-orders');
+                if (pastSection && typeof pastSection.scrollIntoView === 'function') {
+                    pastSection.scrollIntoView({ behavior: 'smooth' });
+                }
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!liveOrderAlertEl || liveOrderAlertEl.hidden) return;
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeLiveOrderAlert();
+            }
+        });
+
+        liveOrderAlertEl = backdrop;
+        return liveOrderAlertEl;
+    }
+
+    function showOrderStatusNotification(order, newStatus) {
+        if (!order || !order.id || !newStatus) return;
+        const key = `${order.id}:${newStatus}`;
+        const notified = getNotifiedStatusMap();
+        if (notified[key]) return;
+        markStatusNotified(order.id, newStatus);
+        knownOrderStatuses[String(order.id)] = newStatus;
+
+        const isCancelled = newStatus === 'Cancelled';
+        const alertEl = ensureLiveOrderAlertEl();
+        lastLiveAlertTrigger = document.activeElement;
+
+        const titleEl = alertEl.querySelector('.live-order-alert-title');
+        const orderIdEl = alertEl.querySelector('.live-order-alert-order-id');
+        const badgeEl = alertEl.querySelector('.live-order-alert-meta .status-badge');
+        const bodyEl = alertEl.querySelector('.live-order-alert-body');
+
+        if (titleEl) {
+            titleEl.textContent = isCancelled ? 'Order Cancelled' : 'Order Status Updated';
+            titleEl.className = `live-order-alert-title${isCancelled ? ' is-cancelled' : ''}`;
+        }
+        if (orderIdEl) {
+            orderIdEl.textContent = `#${order.id}`;
+        }
+        if (badgeEl) {
+            badgeEl.textContent = newStatus;
+            badgeEl.className = `status-badge ${getOrderStatusClass(newStatus)}`;
+        }
+        if (bodyEl) {
+            if (isCancelled) {
+                bodyEl.textContent = `Order ${order.id} has been cancelled by the restaurant.`;
+            } else if (newStatus === 'Kitchen Prep') {
+                bodyEl.textContent = `Order ${order.id} is now being prepared in the kitchen.`;
+            } else if (newStatus === 'Out for Delivery') {
+                bodyEl.textContent = `Order ${order.id} is out for delivery.`;
+            } else if (newStatus === 'Completed') {
+                bodyEl.textContent = `Order ${order.id} has been completed.`;
+            } else {
+                bodyEl.textContent = `Order ${order.id} status updated to ${newStatus}.`;
+            }
+        }
+
+        alertEl.hidden = false;
+        alertEl.removeAttribute('hidden');
+        if (typeof stopSmoothScroll === 'function') stopSmoothScroll();
+
+        const viewBtn = alertEl.querySelector('.live-order-alert-btn');
+        if (viewBtn && typeof viewBtn.focus === 'function') viewBtn.focus();
+
+        showToast(
+            isCancelled
+                ? `Order ${order.id} has been cancelled.`
+                : `Order ${order.id} status updated to ${newStatus}.`
+        );
+    }
+
+    function renderHistoryModalList() {
         const orders = bsrDB.getOrders();
         if (!historyList) return;
 
@@ -1319,16 +1815,20 @@ document.addEventListener('DOMContentLoaded', () => {
             orders.forEach(order => {
                 const card = document.createElement('div');
                 card.className = 'history-card';
+                card.dataset.orderId = String(order.id || '');
 
-                const itemsSummary = order.items.map(i => `${escapeHtml(i.name)} (${i.quantity})`).join(', ');
+                const itemsSummary = (order.items || []).map(i => `${escapeHtml(i.name)} (${i.quantity ?? i.qty ?? 1})`).join(', ');
+                const statusVal = order.status || 'Confirmed';
+                const statusCls = getOrderStatusClass(statusVal);
+                const totalVal = order.finalTotal ?? order.final_total ?? order.total ?? 0;
 
                 card.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <div>
                             <strong style="font-size: 0.95rem; color: var(--color-primary);">${escapeHtml(order.id)}</strong>
-                            <span class="status-badge" style="margin-left: 8px;">${escapeHtml(order.status)}</span>
+                            <span class="status-badge ${statusCls}" style="margin-left: 8px;">${escapeHtml(statusVal)}</span>
                         </div>
-                        <span style="font-size: 0.8rem; color: var(--color-text-muted);">${escapeHtml(order.date)}</span>
+                        <span style="font-size: 0.8rem; color: var(--color-text-muted);">${escapeHtml(order.date || new Date(order.created_at || Date.now()).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }))}</span>
                     </div>
 
                     <div style="font-size: 0.85rem; color: var(--color-text-muted);">
@@ -1337,10 +1837,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--color-border-subtle); padding-top: 8px; margin-top: 4px;">
                         <div>
-                            <span style="font-size: 0.8rem; color: var(--color-text-muted);">Payment: ${escapeHtml(order.paymentMethod)}</span>
-                            <div style="font-weight: 700; font-size: 1.05rem; color: var(--color-secondary);">Total: ₹${order.finalTotal}</div>
+                            <span style="font-size: 0.8rem; color: var(--color-text-muted);">Payment: ${escapeHtml(order.paymentMethod || order.payment_method || 'UPI')}</span>
+                            <div style="font-weight: 700; font-size: 1.05rem; color: var(--color-secondary);">Total: ₹${totalVal}</div>
                         </div>
-                        <button class="btn btn-outline reorder-btn" data-id="${order.id}" style="padding: 6px 14px; font-size: 0.75rem;">
+                        <button class="btn btn-outline reorder-btn" data-id="${escapeHtml(order.id)}" style="padding: 6px 14px; font-size: 0.75rem;">
                             Reorder All
                         </button>
                     </div>
@@ -1349,40 +1849,150 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             // Reorder button logic
-            document.querySelectorAll('.reorder-btn').forEach(btn => {
+            historyList.querySelectorAll('.reorder-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const orderId = btn.dataset.id;
                     const orderToReorder = orders.find(o => o.id === orderId);
                     if (orderToReorder) {
-                        orderToReorder.items.forEach(item => {
+                        (orderToReorder.items || []).forEach(item => {
+                            const qty = item.quantity ?? item.qty ?? 1;
                             const existing = cart.find(c => c.name === item.name);
                             if (existing) {
-                                existing.quantity += item.quantity;
+                                existing.quantity += qty;
                             } else {
-                                cart.push({ ...item });
+                                cart.push({ ...item, quantity: qty });
                             }
                         });
                         bsrDB.saveCart(cart);
                         updateCartUI();
-                        historyModal.classList.remove('active');
+                        if (historyModal) historyModal.classList.remove('active');
                         toggleCartDrawer(true);
                         showToast(`Reordered items from ${orderId}!`);
                     }
                 });
             });
         }
+    }
 
-        historyModal.classList.add('active');
-        document.body.style.overflow = 'hidden';
-        stopSmoothScroll();
+    function refreshConsumerOrderViews(updatedOrder) {
+        updateCartUI();
+        if (historyModal && historyModal.classList.contains('active')) {
+            renderHistoryModalList();
+        }
+        if (updatedOrder && activeReceiptOrderId && String(updatedOrder.id) === String(activeReceiptOrderId) && receiptModal && receiptModal.classList.contains('active')) {
+            renderReceipt(updatedOrder);
+        }
+        if (typeof refreshStandaloneOrdersUI === 'function') {
+            refreshStandaloneOrdersUI(updatedOrder);
+        }
+    }
+
+    async function syncConsumerOrderStatuses() {
+        if (document.getElementById('admin-dashboard-screen')) return;
+        if (isConsumerOrderSyncRunning) return;
+
+        const storedOrders = bsrDB.getOrders();
+        if (!storedOrders.length) return;
+
+        const terminalStatuses = new Set(['Completed', 'Cancelled']);
+        const targets = [];
+        const seen = new Set();
+
+        for (const o of storedOrders) {
+            if (!o || !o.id) continue;
+            const oid = String(o.id);
+            if (seen.has(oid)) continue;
+            const isOpenReceipt = (activeReceiptOrderId && oid === String(activeReceiptOrderId))
+                || (activeStandaloneReceiptId && oid === String(activeStandaloneReceiptId));
+            if (!terminalStatuses.has(o.status) || isOpenReceipt) {
+                targets.push(o);
+                seen.add(oid);
+                if (targets.length >= 5) break;
+            }
+        }
+
+        if (!targets.length) return;
+
+        isConsumerOrderSyncRunning = true;
+        try {
+            for (const localOrder of targets) {
+                try {
+                    const phone = localOrder.phone || localOrder.customer_phone || '';
+                    const qs = phone ? `?phone=${encodeURIComponent(phone)}` : '';
+                    const res = await fetch(`/api/orders/${encodeURIComponent(localOrder.id)}${qs}`, {
+                        method: 'GET',
+                        cache: 'no-store'
+                    });
+                    if (!res.ok) continue;
+
+                    const serverOrder = await res.json();
+                    if (!serverOrder || !serverOrder.status) continue;
+
+                    const updateRes = bsrDB.updateOrderStatus(localOrder.id, serverOrder.status);
+                    if (updateRes.changed && updateRes.order) {
+                        refreshConsumerOrderViews(updateRes.order);
+                        showOrderStatusNotification(updateRes.order, serverOrder.status);
+                    }
+                } catch (err) {
+                    // Ignore transient network failures during background sync
+                }
+            }
+        } finally {
+            isConsumerOrderSyncRunning = false;
+        }
+    }
+
+    function openHistoryModal() {
+        renderHistoryModalList();
+        if (historyModal) {
+            historyModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            stopSmoothScroll();
+        }
+        syncConsumerOrderStatuses();
     }
 
     if (ordersHistoryBtn) ordersHistoryBtn.addEventListener('click', openHistoryModal);
     if (closeHistoryBtn) closeHistoryBtn.addEventListener('click', () => {
-        historyModal.classList.remove('active');
+        if (historyModal) historyModal.classList.remove('active');
         document.body.style.overflow = '';
         startSmoothScroll();
     });
+
+    if (!document.getElementById('admin-dashboard-screen')) {
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'bsr_orders') {
+                const updatedList = bsrDB.getOrders();
+                const notified = getNotifiedStatusMap();
+                const changedOrder = updatedList.find(o => {
+                    if (!o || !o.id || !o.status) return false;
+                    const oid = String(o.id);
+                    const prev = knownOrderStatuses[oid];
+                    const alreadyNotified = Boolean(notified[`${oid}:${o.status}`]);
+                    return !alreadyNotified && ((prev && prev !== o.status) || (!prev && o.status !== 'Confirmed'));
+                });
+                snapshotKnownOrderStatuses(updatedList);
+                const openTarget = updatedList.find(o =>
+                    (activeReceiptOrderId && String(o.id) === String(activeReceiptOrderId))
+                    || (activeStandaloneReceiptId && String(o.id) === String(activeStandaloneReceiptId))
+                ) || changedOrder || updatedList[0];
+                refreshConsumerOrderViews(openTarget);
+                if (changedOrder) {
+                    showOrderStatusNotification(changedOrder, changedOrder.status);
+                }
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) syncConsumerOrderStatuses();
+        });
+        window.addEventListener('focus', () => syncConsumerOrderStatuses());
+
+        setTimeout(() => syncConsumerOrderStatuses(), 300);
+        setInterval(() => {
+            if (!document.hidden) syncConsumerOrderStatuses();
+        }, 5000);
+    }
 
     // --- Category Filters for Dishes ---
     const filterBtns = document.querySelectorAll('.menu-filter');
@@ -2688,15 +3298,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
 
                 <div class="admin-order-footer">
-                    <span style="font-size: 0.8rem; color: var(--color-text-muted);">SQLite Record ID: ${order.id}</span>
+                    <span style="font-size: 0.8rem; color: var(--color-text-muted);">SQLite Record ID: ${escapeHtml(order.id)}</span>
                     <div style="display: flex; gap: 8px;">
-                        <button class="btn btn-secondary admin-inspect-btn" data-id="${order.id}" style="padding: 4px 12px; font-size: 0.75rem;">
+                        <button class="btn btn-secondary admin-inspect-btn" data-id="${escapeHtml(order.id)}" style="padding: 4px 12px; font-size: 0.75rem;">
                             <span class="material-symbols-outlined" style="font-size: 16px;">visibility</span> Inspect Details
                         </button>
-                        <button class="btn btn-outline admin-print-btn" data-id="${order.id}" style="padding: 4px 12px; font-size: 0.75rem;">
+                        <button class="btn btn-outline admin-print-btn" data-id="${escapeHtml(order.id)}" style="padding: 4px 12px; font-size: 0.75rem;">
                             <span class="material-symbols-outlined" style="font-size: 16px;">print</span> Print Invoice
                         </button>
-                        <button class="btn btn-outline admin-delete-btn" data-id="${order.id}" style="padding: 4px 12px; font-size: 0.75rem; color: #dc2626; border-color: #fca5a5;">
+                        <button class="btn btn-outline admin-delete-btn" data-id="${escapeHtml(order.id)}" style="padding: 4px 12px; font-size: 0.75rem; color: #dc2626; border-color: #fca5a5;">
                             <span class="material-symbols-outlined" style="font-size: 16px;">delete</span> Delete Order
                         </button>
                     </div>
@@ -2731,6 +3341,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         body: JSON.stringify({ status: newStatus })
                     });
                     if (res.ok) {
+                        bsrDB.updateOrderStatus(orderId, newStatus);
                         showToast(`Order ${orderId} status set to ${newStatus}`);
                         renderAdminDashboard();
                     } else {
@@ -2935,7 +3546,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
                 <h4 style="font-size: 1rem; color: var(--color-primary); margin: 0;">Itemized Ordered Dishes (${order.items.length})</h4>
-                <span class="status-pill ${statusPillClass}">${order.status}</span>
+                <span class="status-pill ${statusPillClass}">${escapeHtml(order.status)}</span>
             </div>
 
             <table class="order-items-table">
@@ -2956,18 +3567,18 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="order-action-bar">
                 <div class="quick-status-group">
                     <span style="font-size: 0.8rem; font-weight: 700; color: var(--color-text-muted);">Set Status:</span>
-                    <button class="quick-status-btn ${order.status === 'Confirmed' ? 'active' : ''}" data-id="${order.id}" data-status="Confirmed">Confirmed</button>
-                    <button class="quick-status-btn ${order.status === 'Kitchen Prep' ? 'active' : ''}" data-id="${order.id}" data-status="Kitchen Prep">Kitchen Prep</button>
-                    <button class="quick-status-btn ${order.status === 'Out for Delivery' ? 'active' : ''}" data-id="${order.id}" data-status="Out for Delivery">Out for Delivery</button>
-                    <button class="quick-status-btn ${order.status === 'Completed' ? 'active' : ''}" data-id="${order.id}" data-status="Completed">Completed</button>
-                    <button class="quick-status-btn ${order.status === 'Cancelled' ? 'active' : ''}" data-id="${order.id}" data-status="Cancelled">Cancelled</button>
+                    <button class="quick-status-btn ${order.status === 'Confirmed' ? 'active' : ''}" data-id="${escapeHtml(order.id)}" data-status="Confirmed">Confirmed</button>
+                    <button class="quick-status-btn ${order.status === 'Kitchen Prep' ? 'active' : ''}" data-id="${escapeHtml(order.id)}" data-status="Kitchen Prep">Kitchen Prep</button>
+                    <button class="quick-status-btn ${order.status === 'Out for Delivery' ? 'active' : ''}" data-id="${escapeHtml(order.id)}" data-status="Out for Delivery">Out for Delivery</button>
+                    <button class="quick-status-btn ${order.status === 'Completed' ? 'active' : ''}" data-id="${escapeHtml(order.id)}" data-status="Completed">Completed</button>
+                    <button class="quick-status-btn ${order.status === 'Cancelled' ? 'active' : ''}" data-id="${escapeHtml(order.id)}" data-status="Cancelled">Cancelled</button>
                 </div>
 
                 <div style="display: flex; gap: 8px;">
                     <button class="btn btn-primary modal-print-btn" style="padding: 8px 16px; font-size: 0.82rem;">
                         <span class="material-symbols-outlined" style="font-size: 18px;">print</span> Print Invoice
                     </button>
-                    <button class="btn btn-outline modal-delete-btn" data-id="${order.id}" style="padding: 8px 16px; font-size: 0.82rem; color: #dc2626; border-color: #fca5a5;">
+                    <button class="btn btn-outline modal-delete-btn" data-id="${escapeHtml(order.id)}" style="padding: 8px 16px; font-size: 0.82rem; color: #dc2626; border-color: #fca5a5;">
                         <span class="material-symbols-outlined" style="font-size: 18px;">delete</span> Delete
                     </button>
                 </div>
@@ -2988,6 +3599,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         body: JSON.stringify({ status: newStatus })
                     });
                     if (res.ok) {
+                        bsrDB.updateOrderStatus(orderId, newStatus);
                         showToast(`Order ${orderId} status set to ${newStatus}`);
                         order.status = newStatus;
                         openOrderDetailsModal(order);
@@ -3171,7 +3783,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         auditContent.innerHTML = 'No audit log entries recorded yet.';
                     } else {
                         auditContent.innerHTML = logs.map(l => 
-                            `[${new Date(l.timestamp).toLocaleString()}] IP:${l.ip_address} USER:${l.username} ACTION:${l.action} ${l.details || ''}`
+                            `[${escapeHtml(new Date(l.timestamp).toLocaleString())}] IP:${escapeHtml(l.ip_address)} USER:${escapeHtml(l.username)} ACTION:${escapeHtml(l.action)} ${escapeHtml(l.details || '')}`
                         ).join('<br>');
                     }
                 } else {
@@ -4332,13 +4944,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             checkoutCart.forEach((item, index) => {
+                const safeImg = (item.image && !/^\s*(?:javascript|vbscript|data\s*:\s*text\/html):/i.test(String(item.image)))
+                    ? escapeHtml(item.image)
+                    : '';
                 const itemRow = document.createElement('div');
                 itemRow.className = 'page-cart-item';
                 itemRow.innerHTML = `
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        ${item.image ? `<img src="${item.image}" alt="${item.name}" style="width: 50px; height: 50px; border-radius: 8px; object-fit: cover;">` : '<span class="material-symbols-outlined" style="font-size: 32px; color: var(--color-text-muted);">restaurant</span>'}
+                        ${safeImg ? `<img src="${safeImg}" alt="${escapeHtml(item.name)}" style="width: 50px; height: 50px; border-radius: 8px; object-fit: cover;">` : '<span class="material-symbols-outlined" style="font-size: 32px; color: var(--color-text-muted);">restaurant</span>'}
                         <div>
-                            <h4 class="font-bengali" style="font-weight: 700; font-size: 0.95rem; color: var(--color-primary); margin: 0;">${item.name}</h4>
+                            <h4 class="font-bengali" style="font-weight: 700; font-size: 0.95rem; color: var(--color-primary); margin: 0;">${escapeHtml(item.name)}</h4>
                             <span style="font-size: 0.8rem; color: var(--color-text-muted);">₹${item.price} each</span>
                         </div>
                     </div>
@@ -4532,23 +5147,35 @@ document.addEventListener('DOMContentLoaded', () => {
             const pReceiptContent = document.getElementById('p-receipt-content');
             if (!pReceiptContent) return;
 
-            const itemsHtml = order.items.map(item => `
-                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dotted var(--color-border-subtle);">
-                    <span>${item.name} (x${item.quantity})</span>
-                    <strong>₹${item.price * item.quantity}</strong>
-                </div>
-            `).join('');
+            activeStandaloneReceiptId = order.id || null;
+            const receiptView = document.getElementById('checkout-receipt-view');
+            syncReceiptTrackerUI(receiptView, order.status || 'Confirmed');
+
+            const itemsHtml = (order.items || []).map(item => {
+                const qty = item.quantity ?? item.qty ?? 1;
+                return `
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 6px 0; border-bottom: 1px dotted var(--color-border-subtle);">
+                        <span>${escapeHtml(item.name)} (x${qty})</span>
+                        <strong>₹${item.price * qty}</strong>
+                    </div>
+                `;
+            }).join('');
+
+            const statusVal = order.status || 'Confirmed';
+            const statusCls = getOrderStatusClass(statusVal);
+            const paidTotal = order.finalTotal ?? order.final_total ?? order.total ?? 0;
 
             pReceiptContent.innerHTML = `
                 <div class="receipt-card-wrapper" style="border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); padding: 20px; background-color: var(--color-surface-white);">
                     <div style="border-bottom: 1px solid var(--color-border-subtle); padding-bottom: 12px; margin-bottom: 12px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <strong style="color: var(--color-primary); font-size: 1rem;">Order ID: ${order.id}</strong>
-                            <span style="color: var(--color-text-muted); font-size: 0.75rem;">${new Date(order.created_at || Date.now()).toLocaleString()}</span>
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <strong style="color: var(--color-primary); font-size: 1rem;">Order ID: ${escapeHtml(order.id)}</strong>
+                            <span class="status-badge ${statusCls}">${escapeHtml(statusVal)}</span>
                         </div>
+                        <div style="color: var(--color-text-muted); font-size: 0.75rem; margin-top: 2px;">${escapeHtml(new Date(order.created_at || Date.now()).toLocaleString())}</div>
                         <div style="font-size: 0.8rem; color: var(--color-text-muted); margin-top: 6px; line-height: 1.5;">
-                            Customer: <strong>${order.customer_name}</strong> (${order.customer_phone})<br>
-                            Type: <strong>${order.order_type}</strong> | Address/Table: <strong>${order.delivery_address}</strong>
+                            Customer: <strong>${escapeHtml(order.customer_name || order.customerName || '')}</strong> (${escapeHtml(order.customer_phone || order.phone || '')})<br>
+                            Type: <strong>${escapeHtml(order.order_type || order.orderType || '')}</strong> | Address/Table: <strong>${escapeHtml(order.delivery_address || order.address || 'N/A')}</strong>
                         </div>
                     </div>
                     <div style="margin: 12px 0;">
@@ -4557,16 +5184,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="border-top: 1px dashed var(--color-border-subtle); padding-top: 12px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 6px;">
                         <div style="display: flex; justify-content: space-between; color: var(--color-text-muted);">
                             <span>Subtotal:</span>
-                            <span>₹${order.subtotal}</span>
+                            <span>₹${order.subtotal ?? 0}</span>
                         </div>
                         ${order.discount > 0 ? `<div style="display: flex; justify-content: space-between; color: #16a34a;"><span>Promo Discount:</span><span>-₹${order.discount}</span></div>` : ''}
                         <div style="display: flex; justify-content: space-between; color: var(--color-text-muted);">
                             <span>Taxes & Delivery:</span>
-                            <span>₹${order.tax + order.delivery_fee}</span>
+                            <span>₹${(order.tax || 0) + (order.delivery_fee || 0)}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; margin-top: 6px; color: var(--color-primary); border-top: 1px solid var(--color-border-subtle); padding-top: 8px;">
-                            <span>Total Paid (${order.payment_method}):</span>
-                            <span style="color: var(--color-secondary);">₹${order.final_total}</span>
+                            <span>Total Paid (${escapeHtml(order.payment_method || order.paymentMethod || 'UPI')}):</span>
+                            <span style="color: var(--color-secondary);">₹${paidTotal}</span>
                         </div>
                     </div>
                 </div>
@@ -4595,23 +5222,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 historyCard.className = 'checkout-card-box';
                 historyCard.style.cssText = 'margin-bottom: 16px; padding: 20px;';
                 
-                const itemsList = order.items.map(i => `${i.name} (x${i.quantity})`).join(', ');
+                const itemsList = (order.items || []).map(i => `${escapeHtml(i.name)} (x${i.quantity ?? i.qty ?? 1})`).join(', ');
+                const statusVal = order.status || 'Confirmed';
+                const statusCls = getOrderStatusClass(statusVal);
+                const totalVal = order.finalTotal ?? order.final_total ?? order.total ?? 0;
 
                 historyCard.innerHTML = `
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
                         <div>
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <strong style="font-size: 0.95rem; color: var(--color-primary);">Order #${order.id}</strong>
-                                <span style="font-size: 0.75rem; background: var(--color-surface-soft); padding: 2px 8px; border-radius: 4px; font-weight: 700; color: var(--color-secondary); text-transform: uppercase;">${order.status}</span>
+                                <strong style="font-size: 0.95rem; color: var(--color-primary);">Order #${escapeHtml(order.id)}</strong>
+                                <span class="status-badge ${statusCls}" style="text-transform: uppercase;">${escapeHtml(statusVal)}</span>
                             </div>
-                            <p style="font-size: 0.8rem; color: var(--color-text-muted); margin-top: 4px;">${new Date(order.created_at || Date.now()).toLocaleString()}</p>
+                            <p style="font-size: 0.8rem; color: var(--color-text-muted); margin-top: 4px;">${escapeHtml(new Date(order.created_at || Date.now()).toLocaleString())}</p>
                             <p style="font-size: 0.85rem; color: var(--color-primary); margin-top: 8px; font-weight: 500;">
                                 Items: <span style="color: var(--color-text-muted); font-weight: 400;">${itemsList}</span>
                             </p>
                         </div>
                         <div style="text-align: right;">
-                            <strong style="color: var(--color-secondary); font-size: 1.15rem; display: block;">₹${order.final_total}</strong>
-                            <button class="btn btn-outline reorder-btn" data-id="${order.id}" style="padding: 6px 12px; font-size: 0.75rem; margin-top: 8px;">Reorder</button>
+                            <strong style="color: var(--color-secondary); font-size: 1.15rem; display: block;">₹${totalVal}</strong>
+                            <button class="btn btn-outline reorder-btn" data-id="${escapeHtml(order.id)}" style="padding: 6px 12px; font-size: 0.75rem; margin-top: 8px;">Reorder</button>
                         </div>
                     </div>
                 `;
@@ -4625,12 +5255,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     const orderId = btn.dataset.id;
                     const orderToReorder = pastOrders.find(o => o.id === orderId);
                     if (orderToReorder) {
-                        orderToReorder.items.forEach(item => {
+                        (orderToReorder.items || []).forEach(item => {
+                            const qty = item.quantity ?? item.qty ?? 1;
                             const existing = checkoutCart.find(c => c.name === item.name);
                             if (existing) {
-                                existing.quantity += item.quantity;
+                                existing.quantity += qty;
                             } else {
-                                checkoutCart.push({ ...item });
+                                checkoutCart.push({ ...item, quantity: qty });
                             }
                         });
                         bsrDB.saveCart(checkoutCart);
@@ -4641,8 +5272,16 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        refreshStandaloneOrdersUI = (updatedOrder) => {
+            renderStandaloneHistory();
+            if (updatedOrder && activeStandaloneReceiptId && String(updatedOrder.id) === String(activeStandaloneReceiptId)) {
+                renderStandaloneReceipt(updatedOrder);
+            }
+        };
+
         renderCheckoutCart();
         renderStandaloneHistory();
+        syncConsumerOrderStatuses();
         
         const historyLink = document.getElementById('nav-history-link');
         if (historyLink) {
@@ -4656,8 +5295,286 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // ==========================================================================
+    // --- Minimal Full Menu Page Controller (menu.html) ---
+    // ==========================================================================
+    function initFullMenuPage() {
+        const filtersEl = document.getElementById('full-menu-filters');
+        const contentEl = document.getElementById('full-menu-content');
+        const searchInput = document.getElementById('full-menu-search');
+        if (!filtersEl || !contentEl) return;
+
+        let menuData = null;
+        let activeCategory = 'all';
+        let searchTerm = '';
+
+        function setLoadingState() {
+            contentEl.innerHTML = '<div class="full-menu-state"><p>Loading menu...</p></div>';
+        }
+
+        function setErrorState() {
+            contentEl.innerHTML = `
+                <div class="full-menu-state" role="alert">
+                    <p>Could not load menu items right now.</p>
+                    <button type="button" class="btn btn-outline" id="full-menu-retry-btn">Try again</button>
+                </div>
+            `;
+            const retryBtn = document.getElementById('full-menu-retry-btn');
+            if (retryBtn) {
+                retryBtn.addEventListener('click', loadMenuSchema);
+            }
+        }
+
+        function renderCategoryFilters(categories) {
+            filtersEl.innerHTML = '';
+
+            const allBtn = document.createElement('button');
+            allBtn.type = 'button';
+            allBtn.className = `menu-filter${activeCategory === 'all' ? ' active' : ''}`;
+            allBtn.dataset.category = 'all';
+            allBtn.textContent = 'All';
+            filtersEl.appendChild(allBtn);
+
+            categories.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `menu-filter${activeCategory === cat.id ? ' active' : ''}`;
+                btn.dataset.category = cat.id;
+                btn.textContent = cat.name;
+                filtersEl.appendChild(btn);
+            });
+
+            filtersEl.querySelectorAll('.menu-filter').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeCategory = btn.dataset.category || 'all';
+                    filtersEl.querySelectorAll('.menu-filter').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    renderMenuContent();
+                });
+            });
+        }
+
+        const BLANK_DISH_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
+
+        function createDishCard(item) {
+            const hasVariants = Array.isArray(item.variants) && item.variants.length > 0;
+            const defaultVariant = hasVariants ? item.variants[0] : null;
+            const initialId = defaultVariant ? defaultVariant.id : item.id;
+            const initialCartName = defaultVariant ? defaultVariant.cart_name : (item.cart_name || item.name);
+            const initialPrice = defaultVariant ? defaultVariant.price : item.price;
+            const dishImgSrc = item.image || BLANK_DISH_IMAGE;
+
+            const card = document.createElement('article');
+            card.className = 'full-menu-card';
+
+            const variantsHtml = hasVariants
+                ? `<div class="full-menu-variants">${item.variants.map((v, idx) => `
+                    <button type="button"
+                        class="full-menu-variant-btn${idx === 0 ? ' active' : ''}"
+                        data-variant-id="${escapeHtml(v.id)}"
+                        data-variant-name="${escapeHtml(v.cart_name)}"
+                        data-variant-price="${v.price}">${escapeHtml(v.label)}</button>
+                `).join('')}</div>`
+                : '';
+
+            card.innerHTML = `
+                <div class="full-menu-pic">
+                    <img src="${escapeHtml(dishImgSrc)}" alt="${escapeHtml(item.name)}" class="full-menu-img" loading="lazy">
+                </div>
+                <div class="full-menu-card-body">
+                    <h4 class="full-menu-dish-name">${escapeHtml(item.name)}</h4>
+                    ${variantsHtml}
+                    <div class="full-menu-card-footer">
+                        <p class="full-menu-price">₹${initialPrice}</p>
+                        <button type="button"
+                            class="full-menu-add-btn"
+                            aria-label="Add ${escapeHtml(initialCartName)} to cart"
+                            data-id="${escapeHtml(initialId)}"
+                            data-name="${escapeHtml(initialCartName)}"
+                            data-price="${initialPrice}">+</button>
+                    </div>
+                </div>
+            `;
+
+            if (hasVariants) {
+                const priceEl = card.querySelector('.full-menu-price');
+                const addBtn = card.querySelector('.full-menu-add-btn');
+                const variantBtns = card.querySelectorAll('.full-menu-variant-btn');
+
+                variantBtns.forEach(vBtn => {
+                    vBtn.addEventListener('click', () => {
+                        variantBtns.forEach(b => b.classList.remove('active'));
+                        vBtn.classList.add('active');
+                        const vId = vBtn.dataset.variantId || initialId;
+                        const vName = vBtn.dataset.variantName || initialCartName;
+                        const vPrice = parseFloat(vBtn.dataset.variantPrice);
+                        if (priceEl) priceEl.textContent = `₹${vPrice}`;
+                        if (addBtn) {
+                            addBtn.dataset.id = vId;
+                            addBtn.dataset.name = vName;
+                            addBtn.dataset.price = String(vPrice);
+                            addBtn.setAttribute('aria-label', `Add ${vName} to cart`);
+                        }
+                    });
+                });
+            }
+
+            const addBtn = card.querySelector('.full-menu-add-btn');
+            if (addBtn) {
+                addBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    addItemToCart({
+                        id: addBtn.dataset.id || '',
+                        name: addBtn.dataset.name,
+                        price: parseFloat(addBtn.dataset.price),
+                        image: ''
+                    });
+                });
+            }
+
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('.full-menu-add-btn, .full-menu-variant-btn')) return;
+                if (suppressNextCardClick) {
+                    suppressNextCardClick = false;
+                    return;
+                }
+                const targetBtn = card.querySelector('.full-menu-add-btn');
+                if (!targetBtn) return;
+                openAddToCartConfirm({
+                    id: targetBtn.dataset.id || '',
+                    name: targetBtn.dataset.name,
+                    price: parseFloat(targetBtn.dataset.price),
+                    image: ''
+                }, card);
+            });
+
+            return card;
+        }
+
+        function renderMenuContent() {
+            if (!menuData || !Array.isArray(menuData.categories)) return;
+            const query = searchTerm.trim().toLowerCase();
+            const fragment = document.createDocumentFragment();
+            let renderedCount = 0;
+
+            menuData.categories.forEach(cat => {
+                if (activeCategory !== 'all' && cat.id !== activeCategory) return;
+
+                const catSection = document.createElement('section');
+                catSection.className = 'full-menu-category';
+                catSection.id = `cat-${cat.id}`;
+
+                const catTitle = document.createElement('h2');
+                catTitle.className = 'full-menu-category-title';
+                catTitle.textContent = cat.name;
+                catSection.appendChild(catTitle);
+
+                let catHasItems = false;
+
+                (cat.subcategories || []).forEach(sub => {
+                    const matchedItems = (sub.items || []).filter(item => {
+                        if (!query) return true;
+                        return item.name.toLowerCase().includes(query) ||
+                            (item.cart_name && item.cart_name.toLowerCase().includes(query)) ||
+                            cat.name.toLowerCase().includes(query) ||
+                            sub.name.toLowerCase().includes(query);
+                    });
+
+                    if (matchedItems.length === 0) return;
+                    catHasItems = true;
+                    renderedCount += matchedItems.length;
+
+                    const subWrap = document.createElement('div');
+                    subWrap.className = 'full-menu-subcategory';
+
+                    const showSubHeading = (cat.subcategories.length > 1) && sub.id !== 'curries-homestyle';
+                    if (showSubHeading) {
+                        const subTitle = document.createElement('h3');
+                        subTitle.className = 'full-menu-subcategory-title';
+                        subTitle.textContent = sub.name;
+                        subWrap.appendChild(subTitle);
+                    }
+
+                    const grid = document.createElement('div');
+                    grid.className = 'full-menu-grid';
+                    matchedItems.forEach(item => {
+                        grid.appendChild(createDishCard(item));
+                    });
+
+                    subWrap.appendChild(grid);
+                    catSection.appendChild(subWrap);
+                });
+
+                if (catHasItems) {
+                    fragment.appendChild(catSection);
+                }
+            });
+
+            contentEl.innerHTML = '';
+            if (renderedCount === 0) {
+                contentEl.innerHTML = `
+                    <div class="full-menu-state">
+                        <p>No dishes match "${escapeHtml(searchTerm.trim())}".</p>
+                        <button type="button" class="btn btn-outline" id="full-menu-reset-btn">Show all dishes</button>
+                    </div>
+                `;
+                const resetBtn = document.getElementById('full-menu-reset-btn');
+                if (resetBtn) {
+                    resetBtn.addEventListener('click', () => {
+                        searchTerm = '';
+                        activeCategory = 'all';
+                        if (searchInput) searchInput.value = '';
+                        renderCategoryFilters(menuData.categories);
+                        renderMenuContent();
+                    });
+                }
+                return;
+            }
+
+            contentEl.appendChild(fragment);
+        }
+
+        async function loadMenuSchema() {
+            setLoadingState();
+            if (window.location.protocol === 'file:' && window.BSR_MENU_SCHEMA) {
+                menuData = window.BSR_MENU_SCHEMA;
+                renderCategoryFilters(menuData.categories || []);
+                renderMenuContent();
+                return;
+            }
+            try {
+                const res = await fetch('menu_schema.json', { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                menuData = await res.json();
+                renderCategoryFilters(menuData.categories || []);
+                renderMenuContent();
+            } catch (err) {
+                if (window.BSR_MENU_SCHEMA) {
+                    menuData = window.BSR_MENU_SCHEMA;
+                    renderCategoryFilters(menuData.categories || []);
+                    renderMenuContent();
+                } else {
+                    setErrorState();
+                }
+            }
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('input', debounce(() => {
+                searchTerm = searchInput.value || '';
+                renderMenuContent();
+            }, 150));
+        }
+
+        loadMenuSchema();
+    }
+
     if (document.body.classList.contains('checkout-page-body')) {
         initStandaloneCheckoutPage();
+    }
+
+    if (document.body.classList.contains('menu-page-body')) {
+        initFullMenuPage();
     }
 
     // Check admin session on startup

@@ -1,4 +1,5 @@
 import json
+import re
 import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Request
@@ -10,7 +11,10 @@ from app.core.security import (
     verify_password, get_password_hash, create_access_token,
     generate_csrf_token, verify_csrf_token, log_audit, get_client_ip, get_current_admin, require_roles, enforce_outlet_rls
 )
-from app.core.db_sync import bump_db_revision, get_db_revision, attach_db_revision_headers
+from app.core.db_sync import (
+    bump_db_revision, get_db_revision, attach_db_revision_headers,
+    check_outlet_order_sync, normalize_sync_outlet, record_order_sync_event
+)
 from app.database import get_db
 from app.models import AdminUser, Employee, Order, Reservation, PrivateEvent, AuditLog
 from app.core.firestore_db import (
@@ -260,20 +264,47 @@ def normalize_outlet_code(raw: Optional[str]) -> str:
     return mapping.get(clean, clean)
 
 def get_outlet_search_variants(outlet_code: Optional[str]) -> List[str]:
-    """Returns both standard and legacy forms (e.g. ['KL01', 'OUTLET-01'], ['MM01', 'OUTLET-MM01'])."""
+    """Returns both standard and legacy forms (e.g. ['KL01', 'OUTLET-01'], ['MM01', 'OUTLET-MM01', 'MM-01'])."""
     if not outlet_code or outlet_code == "ALL":
         return []
     code = normalize_outlet_code(outlet_code)
     reverse_map = {
-        "KL01": "OUTLET-01",
-        "KL02": "OUTLET-02",
-        "KL03": "OUTLET-03",
-        "MM01": "OUTLET-MM01"
+        "KL01": ["OUTLET-01"],
+        "KL02": ["OUTLET-02"],
+        "KL03": ["OUTLET-03"],
+        "MM01": ["OUTLET-MM01", "MM-01"]
     }
     variants = [code]
     if code in reverse_map:
-        variants.append(reverse_map[code])
+        variants.extend(reverse_map[code])
     return variants
+
+
+def _reject_script_in_query(param_name: str, val: Optional[str]) -> Optional[str]:
+    """Rejects HTML/script injection payloads disguised inside order search/filter query parameters."""
+    if val is None:
+        return None
+    clean = str(val).replace("\x00", "").strip()
+    if re.search(r'<[^>]*>|<[a-zA-Z!/\?]', clean) or re.search(r'(?i)\b(?:javascript|vbscript)\s*:', clean):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid characters in '{param_name}' query parameter."
+        )
+    return clean
+
+
+@router.get("/orders/sync-check")
+def check_orders_database_sync(
+    outlet_id: str = "MM01",
+    current_admin: AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Checks SQLite <-> Firestore database sync health for a target outlet (defaults to MM01 / mm-01)."""
+    _reject_script_in_query("outlet_id", outlet_id)
+    norm_outlet = normalize_sync_outlet(outlet_id)
+    enforce_outlet_rls(current_admin, norm_outlet)
+    return check_outlet_order_sync(db, outlet_id=norm_outlet)
+
 
 @router.get("/orders", response_model=List[OrderOut])
 def get_admin_orders(
@@ -286,6 +317,11 @@ def get_admin_orders(
     db: Session = Depends(get_db)
 ):
     """Fetches orders from database/Firestore with search query and status/type/outlet/brand filtering."""
+    search = _reject_script_in_query("search", search)
+    status_filter = _reject_script_in_query("status_filter", status_filter)
+    type_filter = _reject_script_in_query("type_filter", type_filter)
+    outlet_filter = _reject_script_in_query("outlet_filter", outlet_filter)
+    brand_filter = _reject_script_in_query("brand_filter", brand_filter)
     admin_role = getattr(current_admin, "role", "Staff") or "Staff"
     admin_outlet = getattr(current_admin, "outlet_id", "KL01") or "KL01"
     if admin_role not in ("Super Admin", "Super Manager"):
@@ -403,6 +439,10 @@ def update_order_status(
     db: Session = Depends(get_db)
 ):
     """Updates order status in database and logs audit event."""
+    if not re.fullmatch(r"^[A-Za-z0-9_-]{3,64}$", (order_id or "").strip()):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid order ID format.")
+    order_id = order_id.strip()
+
     target_outlet = None
     fs_doc = get_document("orders", order_id)
     if fs_doc:
@@ -414,8 +454,20 @@ def update_order_status(
 
     enforce_outlet_rls(current_admin, target_outlet)
 
-    update_document("orders", order_id, {"status": payload.status})
+    fs_ok = update_document("orders", order_id, {"status": payload.status})
+    sqlite_ok: Optional[bool] = None
 
+    if not settings.IS_VERCEL:
+        order = db.query(Order).filter(Order.id == order_id).first()
+        if order:
+            order.status = payload.status
+            db.commit()
+            db.refresh(order)
+            sqlite_ok = True
+        else:
+            sqlite_ok = False
+
+    record_order_sync_event(target_outlet or "KL01", order_id, sqlite_ok=sqlite_ok, firestore_ok=fs_ok)
     bump_db_revision()
 
     ip = get_client_ip(request)
@@ -424,6 +476,7 @@ def update_order_status(
     fs_doc = get_document("orders", order_id)
     if fs_doc:
         items = [OrderItemSchema(**i) for i in json.loads(fs_doc.get("items_json", "[]"))]
+        o_brand = fs_doc.get("brand", "cafe" if str(order_id).startswith("MM-") else "restaurant")
         return OrderOut(
             id=fs_doc["id"],
             customer_name=fs_doc.get("customer_name", ""),
@@ -437,17 +490,16 @@ def update_order_status(
             coupon_code=fs_doc.get("coupon_code"),
             total=fs_doc.get("total", 0.0),
             status=payload.status,
-            outlet_id=fs_doc.get("outlet_id", "OUTLET-01"),
+            outlet_id=normalize_outlet_code(fs_doc.get("outlet_id", "KL01")),
+            brand=o_brand,
             created_at=_parse_datetime(fs_doc.get("created_at"))
         )
 
-    if not settings.IS_VERCEL:
+    if not settings.IS_VERCEL and sqlite_ok:
         order = db.query(Order).filter(Order.id == order_id).first()
         if order:
-            order.status = payload.status
-            db.commit()
-            db.refresh(order)
             items = [OrderItemSchema(**i) for i in json.loads(order.items_json)]
+            o_brand = getattr(order, "brand", None) or ("cafe" if str(order.id).startswith("MM-") else "restaurant")
             return OrderOut(
                 id=order.id,
                 customer_name=order.customer_name,
@@ -461,11 +513,12 @@ def update_order_status(
                 coupon_code=order.coupon_code,
                 total=order.total,
                 status=order.status,
-                outlet_id=order.outlet_id or "OUTLET-01",
+                outlet_id=normalize_outlet_code(order.outlet_id or "KL01"),
+                brand=o_brand,
                 created_at=order.created_at
             )
 
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Order '{order_id}' not found.")
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found.")
 
 @router.delete("/orders/{order_id}", dependencies=[Depends(verify_csrf_token)])
 def delete_order(
