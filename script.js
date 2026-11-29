@@ -1235,12 +1235,12 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================================================
     function calculateCheckoutTotals() {
         const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-        const tax = Math.round(subtotal * 0.05); // 5% GST
+        const tax = 0;
         const deliveryFee = (subtotal > 500 || subtotal === 0) ? 0 : 40; // Free delivery over ₹500
 
         const discount = 0;
 
-        const finalTotal = Math.max(0, subtotal + tax + deliveryFee - discount);
+        const finalTotal = Math.max(0, subtotal + deliveryFee - discount);
 
         return { subtotal, tax, deliveryFee, discount, finalTotal };
     }
@@ -1269,14 +1269,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const totals = calculateCheckoutTotals();
 
         const chkSubtotal = document.getElementById('chk-subtotal');
-        const chkTax = document.getElementById('chk-tax');
         const chkDelivery = document.getElementById('chk-delivery');
         const chkDiscount = document.getElementById('chk-discount');
         const discountContainer = document.getElementById('discount-container');
         const chkFinalTotal = document.getElementById('chk-final-total');
 
         if (chkSubtotal) chkSubtotal.textContent = `₹${totals.subtotal}`;
-        if (chkTax) chkTax.textContent = `₹${totals.tax}`;
         if (chkDelivery) chkDelivery.textContent = totals.deliveryFee === 0 ? 'FREE' : `₹${totals.deliveryFee}`;
 
         if (totals.discount > 0) {
@@ -1345,7 +1343,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const orderType = orderTypeEl ? orderTypeEl.value : 'Delivery';
 
             const paymentMethodEl = document.querySelector('input[name="payment-method"]:checked');
-            const paymentMethod = paymentMethodEl ? paymentMethodEl.value : 'UPI';
+            const paymentMethod = paymentMethodEl ? paymentMethodEl.value : 'Cash on Delivery';
 
             const totals = calculateCheckoutTotals();
 
@@ -1470,7 +1468,7 @@ document.addEventListener('DOMContentLoaded', () => {
             iconEl.style.color = isCancelled ? 'var(--color-secondary)' : '#16a34a';
         }
         if (labelEl) {
-            labelEl.textContent = isCancelled ? 'Order Cancelled' : 'Saved in Database';
+            labelEl.textContent = isCancelled ? 'Order Cancelled' : 'Order Confirmed';
             labelEl.style.backgroundColor = isCancelled ? 'rgba(187, 0, 36, 0.12)' : 'rgba(22, 163, 74, 0.12)';
             labelEl.style.color = isCancelled ? 'var(--color-secondary)' : '#16a34a';
         }
@@ -1479,8 +1477,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (subtitleEl && subtitleEl.tagName === 'P') {
             subtitleEl.textContent = isCancelled
-                ? 'This order was cancelled from the restaurant dashboard.'
-                : 'Your order has been recorded in the system.';
+                ? 'This order was cancelled by the restaurant.'
+                : 'Your order has been received by the kitchen.';
         }
 
         if (steps && steps.length >= 3) {
@@ -1555,8 +1553,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 ${order.discount > 0 ? `<div style="display: flex; justify-content: space-between; color: #16a34a;"><span>Discount:</span><span>-₹${order.discount}</span></div>` : ''}
                 <div style="display: flex; justify-content: space-between; color: var(--color-text-muted);">
-                    <span>Taxes & Delivery:</span>
-                    <span>₹${order.tax + order.deliveryFee}</span>
+                    <span>Delivery Charge:</span>
+                    <span>${(order.deliveryFee || 0) === 0 ? 'FREE' : `₹${order.deliveryFee}`}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.05rem; margin-top: 4px; color: var(--color-primary);">
                     <span>Total Paid (${escapeHtml(order.paymentMethod)}):</span>
@@ -1837,7 +1835,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--color-border-subtle); padding-top: 8px; margin-top: 4px;">
                         <div>
-                            <span style="font-size: 0.8rem; color: var(--color-text-muted);">Payment: ${escapeHtml(order.paymentMethod || order.payment_method || 'UPI')}</span>
+                            <span style="font-size: 0.8rem; color: var(--color-text-muted);">Payment: ${escapeHtml(order.paymentMethod || order.payment_method || 'Cash on Delivery')}</span>
                             <div style="font-weight: 700; font-size: 1.05rem; color: var(--color-secondary);">Total: ₹${totalVal}</div>
                         </div>
                         <button class="btn btn-outline reorder-btn" data-id="${escapeHtml(order.id)}" style="padding: 6px 14px; font-size: 0.75rem;">
@@ -3535,7 +3533,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="order-info-row"><span>Subtotal (${order.items.length} items):</span> <span>₹${order.subtotal}</span></div>
                         <div class="order-info-row"><span>Promo Coupon Code:</span> <strong>${escapeHtml(order.couponCode || 'None Applied')}</strong></div>
                         ${order.discount > 0 ? `<div class="order-info-row" style="color: #16a34a;"><span>Discount Amount:</span> <span>-₹${order.discount}</span></div>` : ''}
-                        <div class="order-info-row"><span>Taxes & Delivery Fee:</span> <span style="color: #16a34a;">₹0 (Free Delivery)</span></div>
+                        <div class="order-info-row"><span>Delivery Charge:</span> <span style="color: #16a34a;">₹0 (Free Delivery)</span></div>
                         <div class="order-info-row" style="border-top: 1px dashed var(--color-border-subtle); padding-top: 8px; font-size: 1.05rem;">
                             <strong style="color: var(--color-primary);">Grand Total:</strong>
                             <strong style="color: var(--color-secondary); font-size: 1.2rem;">₹${order.finalTotal}</strong>
@@ -4909,23 +4907,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 cartItemCount.textContent = checkoutCart.reduce((sum, item) => sum + item.quantity, 0);
             }
             if (pSubtotal) pSubtotal.textContent = `₹${subtotal}`;
-            
-            // Calculate taxes (5%)
-            let tax = Math.round(subtotal * 0.05);
-            if (pTax) pTax.textContent = `₹${tax}`;
 
             // Delivery charge (₹40 if cart has items and type is Delivery, otherwise 0)
             const orderTypeRadios = document.getElementsByName('p-order-type');
             const selectedRadio = Array.from(orderTypeRadios).find(r => r.checked);
             const orderType = selectedRadio ? selectedRadio.value : 'Delivery';
             let deliveryFee = (subtotal > 0 && orderType === 'Delivery') ? 40 : 0;
-            if (pDelivery) pDelivery.textContent = `₹${deliveryFee}`;
+            if (pDelivery) pDelivery.textContent = deliveryFee === 0 ? 'FREE' : `₹${deliveryFee}`;
 
             // Discount
             discountAmount = 0;
             if (pDiscountContainer) pDiscountContainer.classList.add('hidden');
 
-            let finalTotal = Math.max(0, subtotal + tax + deliveryFee - discountAmount);
+            let finalTotal = Math.max(0, subtotal + deliveryFee - discountAmount);
             if (pFinalTotal) pFinalTotal.textContent = `₹${finalTotal}`;
         }
 
@@ -5067,12 +5061,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const customerEmail = emailInput ? emailInput.value.trim() : '';
                 const deliveryAddress = addressInput ? addressInput.value.trim() : '';
                 const orderType = Array.from(orderTypeRadios).find(r => r.checked)?.value || 'Delivery';
-                const paymentMethod = document.querySelector('input[name="p-payment-method"]:checked')?.value || 'UPI / QR Code';
+                const paymentMethod = document.querySelector('input[name="p-payment-method"]:checked')?.value || 'Cash on Delivery';
 
                 const subtotal = checkoutCart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-                const tax = Math.round(subtotal * 0.05);
                 const deliveryFee = orderType === 'Delivery' ? 40 : 0;
-                const finalTotal = Math.max(0, subtotal + tax + deliveryFee - discountAmount);
+                const finalTotal = Math.max(0, subtotal + deliveryFee - discountAmount);
 
                 const outletInput = document.getElementById('p-outlet-id');
                 const selectedOutlet = outletInput ? outletInput.value : 'KL01';
@@ -5120,12 +5113,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         checkoutCart = [];
                         bsrDB.saveCart([]);
-                        bsrDB.saveOrder(responseData);
+                        bsrDB.saveOrder({
+                            ...responseData,
+                            payment_method: paymentMethod,
+                            delivery_fee: deliveryFee,
+                            tax: 0,
+                            final_total: finalTotal
+                        });
 
                         document.getElementById('checkout-main-view').classList.add('hidden');
                         document.getElementById('checkout-receipt-view').classList.remove('hidden');
                         
-                        renderStandaloneReceipt(responseData);
+                        renderStandaloneReceipt({
+                            ...responseData,
+                            payment_method: paymentMethod,
+                            delivery_fee: deliveryFee,
+                            tax: 0,
+                            final_total: finalTotal
+                        });
                         renderStandaloneHistory();
                         showToast('🎉 Order placed successfully!');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -5137,7 +5142,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } finally {
                     if (orderSubmitBtn) {
                         orderSubmitBtn.disabled = false;
-                        orderSubmitBtn.innerHTML = '<span class="material-symbols-outlined">lock</span> Complete Purchase & Save Order';
+                        orderSubmitBtn.textContent = 'Place Order';
                     }
                 }
             });
@@ -5188,11 +5193,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         </div>
                         ${order.discount > 0 ? `<div style="display: flex; justify-content: space-between; color: #16a34a;"><span>Promo Discount:</span><span>-₹${order.discount}</span></div>` : ''}
                         <div style="display: flex; justify-content: space-between; color: var(--color-text-muted);">
-                            <span>Taxes & Delivery:</span>
-                            <span>₹${(order.tax || 0) + (order.delivery_fee || 0)}</span>
+                            <span>Delivery Charge:</span>
+                            <span>${(order.delivery_fee ?? order.deliveryFee ?? 0) === 0 ? 'FREE' : `₹${order.delivery_fee ?? order.deliveryFee ?? 0}`}</span>
                         </div>
                         <div style="display: flex; justify-content: space-between; font-weight: 700; font-size: 1.1rem; margin-top: 6px; color: var(--color-primary); border-top: 1px solid var(--color-border-subtle); padding-top: 8px;">
-                            <span>Total Paid (${escapeHtml(order.payment_method || order.paymentMethod || 'UPI')}):</span>
+                            <span>Total Paid (${escapeHtml(order.payment_method || order.paymentMethod || 'Cash on Delivery')}):</span>
                             <span style="color: var(--color-secondary);">₹${paidTotal}</span>
                         </div>
                     </div>
@@ -5213,7 +5218,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pageHistoryList.innerHTML = '';
 
             if (pastOrders.length === 0) {
-                pageHistoryList.innerHTML = '<p style="color: var(--color-text-muted); text-align: center; padding: 24px;">No past orders found in local database history.</p>';
+                pageHistoryList.innerHTML = '<p style="color: var(--color-text-muted); text-align: center; padding: 24px;">You have not placed any orders yet.</p>';
                 return;
             }
 

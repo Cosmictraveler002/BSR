@@ -18,7 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
         rel="stylesheet">
 
-    <link rel="stylesheet" href="style.css?v=20261129f">
+    <link rel="stylesheet" href="style.css?v=20261129g">
 </head>
 
 <body class="menu-page-body">
@@ -189,36 +189,36 @@
                     <h4 class="checkout-section-title" style="margin-top: 20px;"><span
                             class="material-symbols-outlined">payments</span> Select Payment Method</h4>
                     <div class="payment-options">
-                        <label class="payment-card">
-                            <input type="radio" name="payment-method" value="UPI / QR Code" checked>
-                            <span class="material-symbols-outlined" style="color: #16a34a;">qr_code_scanner</span>
+                        <label class="payment-card payment-card-disabled" aria-disabled="true">
+                            <input type="radio" name="payment-method" value="UPI / QR Code" disabled>
+                            <span class="material-symbols-outlined">qr_code_scanner</span>
                             <div class="payment-info">
                                 <strong>UPI / GPay / PhonePe</strong>
-                                <span>Instant scan & pay</span>
+                                <span>Currently unavailable</span>
                             </div>
                         </label>
-                        <label class="payment-card">
-                            <input type="radio" name="payment-method" value="Credit / Debit Card">
-                            <span class="material-symbols-outlined" style="color: #2563eb;">credit_card</span>
+                        <label class="payment-card payment-card-disabled" aria-disabled="true">
+                            <input type="radio" name="payment-method" value="Credit / Debit Card" disabled>
+                            <span class="material-symbols-outlined">credit_card</span>
                             <div class="payment-info">
                                 <strong>Credit / Debit Card</strong>
-                                <span>Visa, MasterCard, RuPay</span>
+                                <span>Currently unavailable</span>
                             </div>
                         </label>
                         <label class="payment-card">
-                            <input type="radio" name="payment-method" value="Cash on Delivery">
+                            <input type="radio" name="payment-method" value="Cash on Delivery" checked>
                             <span class="material-symbols-outlined"
                                 style="color: var(--color-secondary);">payments</span>
                             <div class="payment-info">
                                 <strong>Cash / Pay at Counter</strong>
-                                <span>Pay cash upon delivery</span>
+                                <span>Pay cash upon delivery or pickup</span>
                             </div>
                         </label>
                     </div>
 
                     <button type="submit" class="btn btn-secondary"
                         style="width: 100%; margin-top: 24px; padding: 14px; font-size: 1rem; font-weight: 700;">
-                        <span class="material-symbols-outlined">lock</span> Place Order & Save to Database
+                        Place Order
                     </button>
                 </form>
 
@@ -233,11 +233,7 @@
                             <span id="chk-subtotal">₹0</span>
                         </div>
                         <div class="bill-row">
-                            <span>Taxes & GST (5%)</span>
-                            <span id="chk-tax">₹0</span>
-                        </div>
-                        <div class="bill-row">
-                            <span>Packaging & Delivery</span>
+                            <span>Delivery Charge</span>
                             <span id="chk-delivery">₹40</span>
                         </div>
                         <div class="bill-row discount-row hidden" id="discount-container">
@@ -268,8 +264,7 @@
                 </div>
                 <h3 class="font-bengali" style="font-size: 1.6rem; font-weight: 700; margin-top: 6px;">Order Confirmed!
                 </h3>
-                <p style="color: var(--color-text-muted); font-size: 0.85rem;">Your order has been recorded in the
-                    system.</p>
+                <p style="color: var(--color-text-muted); font-size: 0.85rem;">Your order has been received by the kitchen.</p>
             </div>
 
             <div class="order-tracker">
@@ -368,7 +363,7 @@
     </nav>
 
     <script src="menu-data.js?v=20261129b"></script>
-    <script src="script.js?v=20261129e"></script>
+    <script src="script.js?v=20261129g"></script>
 </body>
 
 </html>
