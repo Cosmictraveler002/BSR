@@ -15,35 +15,40 @@ window.BSR_MENU_SCHEMA = {
               "name": "Bread Toast",
               "cart_name": "Bread Toast",
               "price": 40,
-              "description": "Crisp toasted bread slices served warm."
+              "description": "Crisp toasted bread slices served warm.",
+              "image": "assets/dishes/brk-bread-toast.webp"
             },
             {
               "id": "brk-paratha",
               "name": "Paratha",
               "cart_name": "Paratha",
               "price": 40,
-              "description": "Flaky pan-fried layered flatbread."
+              "description": "Flaky pan-fried layered flatbread.",
+              "image": "assets/dishes/brk-paratha.webp"
             },
             {
               "id": "brk-butter-toast",
               "name": "Butter Toast",
               "cart_name": "Butter Toast",
               "price": 50,
-              "description": "Warm toasted bread brushed generously with butter."
+              "description": "Warm toasted bread brushed generously with butter.",
+              "image": "assets/dishes/brk-butter-toast.webp"
             },
             {
               "id": "brk-puri-sabji",
               "name": "Puri Sabji",
               "cart_name": "Puri Sabji",
               "price": 50,
-              "description": "Puffed golden puris served with homestyle potato curry."
+              "description": "Puffed golden puris served with homestyle potato curry.",
+              "image": "assets/dishes/brk-puri-sabji.webp"
             },
             {
               "id": "brk-muri",
               "name": "Muri",
               "cart_name": "Muri",
               "price": 30,
-              "description": "Light Bengali puffed rice snack."
+              "description": "Light Bengali puffed rice snack.",
+              "image": "assets/dishes/brk-muri.webp"
             }
           ]
         }
@@ -62,56 +67,64 @@ window.BSR_MENU_SCHEMA = {
               "name": "Classic French Fries",
               "cart_name": "Classic French Fries",
               "price": 80,
-              "description": "Golden salted potato fries fried crisp."
+              "description": "Golden salted potato fries fried crisp.",
+              "image": "assets/dishes/stk-veg-classic-french-fries.webp"
             },
             {
               "id": "stk-veg-peri-peri-french-fries",
               "name": "Peri Peri French Fries",
               "cart_name": "Peri Peri French Fries",
               "price": 100,
-              "description": "Crisp potato fries tossed in tangy peri peri spice."
+              "description": "Crisp potato fries tossed in tangy peri peri spice.",
+              "image": "assets/dishes/stk-veg-peri-peri-french-fries.webp"
             },
             {
               "id": "stk-veg-potato-cheese-ball-6pc",
               "name": "Potato Cheese Ball (6 piece)",
               "cart_name": "Potato Cheese Ball (6 piece)",
               "price": 120,
-              "description": "Six crisp potato balls filled with melted cheese."
+              "description": "Six crisp potato balls filled with melted cheese.",
+              "image": "assets/dishes/stk-veg-potato-cheese-ball-6pc.webp"
             },
             {
               "id": "stk-veg-gobi-65",
               "name": "Gobi 65",
               "cart_name": "Gobi 65",
               "price": 120,
-              "description": "Spiced batter-fried cauliflower florets with curry leaves."
+              "description": "Spiced batter-fried cauliflower florets with curry leaves.",
+              "image": "assets/dishes/stk-veg-gobi-65.webp"
             },
             {
               "id": "stk-veg-potato-chilli-ball-6pc",
               "name": "Potato Chilli Ball (6 piece)",
               "cart_name": "Potato Chilli Ball (6 piece)",
               "price": 140,
-              "description": "Six crispy potato bites tossed in chilli seasoning."
+              "description": "Six crispy potato bites tossed in chilli seasoning.",
+              "image": "assets/dishes/stk-veg-potato-chilli-ball-6pc.webp"
             },
             {
               "id": "stk-veg-paneer-ball-10pc",
               "name": "Paneer Ball (10 piece)",
               "cart_name": "Paneer Ball (10 piece)",
               "price": 140,
-              "description": "Ten spiced cottage cheese fritters fried golden."
+              "description": "Ten spiced cottage cheese fritters fried golden.",
+              "image": "assets/dishes/stk-veg-paneer-ball-10pc.webp"
             },
             {
               "id": "stk-veg-paneer-pakora-4pc",
               "name": "Paneer Pakora (4 piece)",
               "cart_name": "Paneer Pakora (4 piece)",
               "price": 160,
-              "description": "Four spiced gram-flour battered paneer slices fried crisp."
+              "description": "Four spiced gram-flour battered paneer slices fried crisp.",
+              "image": "assets/dishes/stk-veg-paneer-pakora-4pc.webp"
             },
             {
               "id": "stk-veg-honey-chilli-potato-6pc",
               "name": "Honey Chilli Potato (6 piece)",
               "cart_name": "Honey Chilli Potato (6 piece)",
               "price": 160,
-              "description": "Crisp potato fingers glazed in sweet honey and chilli sauce."
+              "description": "Crisp potato fingers glazed in sweet honey and chilli sauce.",
+              "image": "assets/dishes/stk-veg-honey-chilli-potato-6pc.webp"
             }
           ]
         },
@@ -124,14 +137,16 @@ window.BSR_MENU_SCHEMA = {
               "name": "Chicken Cutlet (1 piece)",
               "cart_name": "Chicken Cutlet (1 piece)",
               "price": 100,
-              "description": "Kolkata-style crumb-fried minced chicken cutlet."
+              "description": "Kolkata-style crumb-fried minced chicken cutlet.",
+              "image": "assets/dishes/stk-nv-chicken-cutlet-1pc.webp"
             },
             {
               "id": "stk-nv-chicken-nuggets-6pc",
               "name": "Chicken Nuggets (6 piece)",
               "cart_name": "Chicken Nuggets (6 piece)",
               "price": 100,
-              "description": "Six bite-sized golden fried chicken nuggets."
+              "description": "Six bite-sized golden fried chicken nuggets.",
+              "image": "assets/dishes/stk-nv-chicken-nuggets-6pc.webp"
             },
             {
               "id": "stk-nv-chicken-cheese-ball-6pc",
