@@ -113,6 +113,9 @@
     <link rel="preload" as="image" media="(min-width: 769px)"
         href="https://images.unsplash.com/photo-1601050690597-df0568f70950?q=80&w=2000&auto=format&fit=crop" />
 
+    <!-- Preload Top Dish Image(s) Beforehand -->
+    <link rel="preload" as="image" href="assets/dishes/brk-puri-sabji.webp" fetchpriority="high" />
+
     <!-- Google Maps Preconnect & Map Embed Preload -->
     <link rel="preconnect" href="https://www.google.com">
     <link rel="preconnect" href="https://maps.googleapis.com">
@@ -123,7 +126,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/locomotive-scroll@4.1.4/dist/locomotive-scroll.min.css">
 
     <!-- Pure Vanilla CSS Style File -->
-    <link rel="stylesheet" href="style.css?v=20261129g">
+    <link rel="stylesheet" href="style.css?v=20261211a">
 </head>
 
 <body>
@@ -533,7 +536,7 @@
                         <!-- Dish 11: Breakfast -->
                         <article class="dish-card" data-category="breakfast" data-lenis-prevent>
                             <div class="dish-img-wrap">
-                                <img src="assets/dishes/brk-puri-sabji.webp" alt="Puri Sabji" loading="lazy">
+                                <img src="assets/dishes/brk-puri-sabji.webp" alt="Puri Sabji" fetchpriority="high" decoding="async">
                                 <span class="dish-badge">Morning</span>
                             </div>
                             <div class="dish-body">
@@ -1221,7 +1224,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 
     <!-- Pure Vanilla JS File -->
-    <script src="script.js?v=20261129g"></script></script>
+    <script src="script.js?v=20261211a"></script>
 </body>
 
 </html>

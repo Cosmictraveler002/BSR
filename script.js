@@ -70,6 +70,163 @@ document.addEventListener('DOMContentLoaded', () => {
         };
     }
 
+    // ==========================================================================
+    // --- Dynamic Viewport Image Preloader & Top-Dish Preloading ---
+    // ==========================================================================
+    const TOP_DISH_IDS = new Set([
+        'cur-mutton-kosha-2pc',
+        'cur-chicken-kosha-2pc',
+        'bir-chicken',
+        'stk-nv-fish-fry-1pc',
+        'stk-nv-drums-of-hell-4pc',
+        'mom-steam-chicken',
+        'ndl-mixed-hakka',
+        'stk-nv-crispy-chicken',
+        'bsp-chicken-burger',
+        'cur-veg-paneer-butter-masala',
+        'brk-puri-sabji',
+        'bev-cold-coffee-ice-cream',
+        'des-cake-brownie-ice-cream'
+    ]);
+    const _preloadedImageCache = new Map();
+    const _imageContainerMap = new WeakMap();
+
+    function preloadImageUrl(url, { highPriority = false } = {}) {
+        if (!url || typeof url !== 'string' || url.startsWith('data:')) {
+            return Promise.resolve();
+        }
+        if (_preloadedImageCache.has(url)) {
+            return _preloadedImageCache.get(url);
+        }
+        const promise = new Promise((resolve) => {
+            const loader = new Image();
+            if (highPriority && 'fetchPriority' in loader) {
+                loader.fetchPriority = 'high';
+            }
+            const finish = () => {
+                if (typeof loader.decode === 'function') {
+                    loader.decode().catch(() => {}).finally(resolve);
+                } else {
+                    resolve();
+                }
+            };
+            loader.addEventListener('load', finish, { once: true });
+            loader.addEventListener('error', resolve, { once: true });
+            loader.src = url;
+            if (loader.complete && loader.naturalWidth > 0) {
+                finish();
+            }
+        });
+        _preloadedImageCache.set(url, promise);
+        return promise;
+    }
+
+    function activateDynamicImage(imgEl, containerEl, highPriority = false) {
+        if (!imgEl || !containerEl) return;
+        const targetUrl = imgEl.dataset.src || imgEl.getAttribute('src') || '';
+        if (!targetUrl || targetUrl.startsWith('data:')) {
+            containerEl.classList.remove('is-img-loading');
+            return;
+        }
+        if (imgEl.dataset.preloadActivated === '1') return;
+        imgEl.dataset.preloadActivated = '1';
+
+        const markLoaded = () => {
+            containerEl.classList.remove('is-img-loading');
+            containerEl.classList.add('is-img-loaded');
+        };
+
+        if (imgEl.getAttribute('src') === targetUrl && imgEl.complete && imgEl.naturalWidth > 0) {
+            markLoaded();
+            return;
+        }
+
+        preloadImageUrl(targetUrl, { highPriority }).then(() => {
+            if (imgEl.getAttribute('src') !== targetUrl) {
+                imgEl.src = targetUrl;
+            }
+            delete imgEl.dataset.src;
+            if (imgEl.complete && imgEl.naturalWidth > 0) {
+                markLoaded();
+                return;
+            }
+            imgEl.addEventListener('load', markLoaded, { once: true });
+            imgEl.addEventListener('error', markLoaded, { once: true });
+        });
+    }
+
+    const viewportImageObserver = ('IntersectionObserver' in window)
+        ? new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const imgEl = entry.target;
+                const meta = _imageContainerMap.get(imgEl);
+                observer.unobserve(imgEl);
+                if (meta) {
+                    activateDynamicImage(imgEl, meta.containerEl, meta.highPriority);
+                }
+            });
+        }, {
+            rootMargin: '400px 250px',
+            threshold: 0.01
+        })
+        : null;
+
+    function observeDynamicImagePreloader(imgEl, containerEl, { immediate = false, highPriority = false } = {}) {
+        if (!imgEl || !containerEl) return;
+        const targetUrl = imgEl.dataset.src || imgEl.getAttribute('src') || '';
+        if (!targetUrl || targetUrl.startsWith('data:')) return;
+
+        if (imgEl.getAttribute('src') === targetUrl && imgEl.complete && imgEl.naturalWidth > 0) {
+            containerEl.classList.add('is-img-loaded');
+            return;
+        }
+
+        containerEl.classList.add('is-img-loading');
+        if (immediate || !viewportImageObserver) {
+            activateDynamicImage(imgEl, containerEl, highPriority);
+            return;
+        }
+        _imageContainerMap.set(imgEl, { containerEl, highPriority });
+        viewportImageObserver.observe(imgEl);
+    }
+
+    function preloadTopDishesFromSchema(data, limit = 10) {
+        if (!data || !Array.isArray(data.categories)) return;
+        const urls = [];
+        let topCount = 0;
+
+        data.categories.forEach((cat) => {
+            (cat.subcategories || []).forEach((sub) => {
+                (sub.items || []).forEach((item) => {
+                    if (!item || !item.image) return;
+                    if (TOP_DISH_IDS.has(item.id) || topCount < limit) {
+                        urls.push(item.image);
+                        if (!TOP_DISH_IDS.has(item.id)) topCount += 1;
+                    }
+                });
+            });
+        });
+
+        urls.forEach((url) => preloadImageUrl(url, { highPriority: true }));
+    }
+
+    (function initHomepageImagePreloaders() {
+        document.querySelectorAll('#dishes-container .dish-img-wrap img').forEach((imgEl) => {
+            const containerEl = imgEl.closest('.dish-img-wrap');
+            observeDynamicImagePreloader(imgEl, containerEl, { immediate: true, highPriority: true });
+        });
+
+        document.querySelectorAll('.story-image-frame img, .hero-image-card img').forEach((imgEl) => {
+            const containerEl = imgEl.closest('.story-image-frame, .hero-image-card');
+            observeDynamicImagePreloader(imgEl, containerEl, { immediate: false });
+        });
+
+        if (window.BSR_MENU_SCHEMA) {
+            preloadTopDishesFromSchema(window.BSR_MENU_SCHEMA);
+        }
+    })();
+
     // --- Double Confirmation Pop-up Helper for Database Deletions ---
     function confirmDoubleDelete(itemName) {
         const step1 = confirm(`⚠️ STEP 1 of 2: Are you SURE you want to delete ${itemName} from the database?`);
@@ -5361,13 +5518,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const BLANK_DISH_IMAGE = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
 
-        function createDishCard(item) {
+        function createDishCard(item, renderIndex = 0) {
             const hasVariants = Array.isArray(item.variants) && item.variants.length > 0;
             const defaultVariant = hasVariants ? item.variants[0] : null;
             const initialId = defaultVariant ? defaultVariant.id : item.id;
             const initialCartName = defaultVariant ? defaultVariant.cart_name : (item.cart_name || item.name);
             const initialPrice = defaultVariant ? defaultVariant.price : item.price;
-            const dishImgSrc = item.image || BLANK_DISH_IMAGE;
+            const hasRealImage = Boolean(item.image);
+            const isTopDish = hasRealImage && (renderIndex < 10 || TOP_DISH_IDS.has(item.id));
+            const initialSrc = isTopDish ? item.image : BLANK_DISH_IMAGE;
+            const dataSrcAttr = (hasRealImage && !isTopDish) ? ` data-src="${escapeHtml(item.image)}"` : '';
+            const priorityAttr = isTopDish ? ' fetchpriority="high" decoding="async"' : ' decoding="async"';
 
             const card = document.createElement('article');
             card.className = 'full-menu-card';
@@ -5384,7 +5545,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             card.innerHTML = `
                 <div class="full-menu-pic">
-                    <img src="${escapeHtml(dishImgSrc)}" alt="${escapeHtml(item.name)}" class="full-menu-img" loading="lazy">
+                    <img src="${escapeHtml(initialSrc)}"${dataSrcAttr} alt="${escapeHtml(item.name)}" class="full-menu-img"${priorityAttr}>
                 </div>
                 <div class="full-menu-card-body">
                     <h4 class="full-menu-dish-name">${escapeHtml(item.name)}</h4>
@@ -5400,6 +5561,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 </div>
             `;
+
+            if (hasRealImage) {
+                const picEl = card.querySelector('.full-menu-pic');
+                const imgEl = card.querySelector('.full-menu-img');
+                observeDynamicImagePreloader(imgEl, picEl, {
+                    immediate: isTopDish,
+                    highPriority: isTopDish
+                });
+            }
 
             if (hasVariants) {
                 const priceEl = card.querySelector('.full-menu-price');
@@ -5432,7 +5602,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         id: addBtn.dataset.id || '',
                         name: addBtn.dataset.name,
                         price: parseFloat(addBtn.dataset.price),
-                        image: ''
+                        image: item.image || ''
                     });
                 });
             }
@@ -5449,7 +5619,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     id: targetBtn.dataset.id || '',
                     name: targetBtn.dataset.name,
                     price: parseFloat(targetBtn.dataset.price),
-                    image: ''
+                    image: item.image || ''
                 }, card);
             });
 
@@ -5461,6 +5631,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const query = searchTerm.trim().toLowerCase();
             const fragment = document.createDocumentFragment();
             let renderedCount = 0;
+            let cardRenderIndex = 0;
 
             menuData.categories.forEach(cat => {
                 if (activeCategory !== 'all' && cat.id !== activeCategory) return;
@@ -5503,7 +5674,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const grid = document.createElement('div');
                     grid.className = 'full-menu-grid';
                     matchedItems.forEach(item => {
-                        grid.appendChild(createDishCard(item));
+                        grid.appendChild(createDishCard(item, cardRenderIndex++));
                     });
 
                     subWrap.appendChild(grid);
@@ -5543,6 +5714,7 @@ document.addEventListener('DOMContentLoaded', () => {
             setLoadingState();
             if (window.location.protocol === 'file:' && window.BSR_MENU_SCHEMA) {
                 menuData = window.BSR_MENU_SCHEMA;
+                preloadTopDishesFromSchema(menuData);
                 renderCategoryFilters(menuData.categories || []);
                 renderMenuContent();
                 return;
@@ -5551,11 +5723,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await fetch('menu_schema.json', { cache: 'no-store' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 menuData = await res.json();
+                preloadTopDishesFromSchema(menuData);
                 renderCategoryFilters(menuData.categories || []);
                 renderMenuContent();
             } catch (err) {
                 if (window.BSR_MENU_SCHEMA) {
                     menuData = window.BSR_MENU_SCHEMA;
+                    preloadTopDishesFromSchema(menuData);
                     renderCategoryFilters(menuData.categories || []);
                     renderMenuContent();
                 } else {

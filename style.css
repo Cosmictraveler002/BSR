@@ -4790,3 +4790,77 @@ body {
     }
 }
 
+/* --- Dynamic Image Viewport Preloader & Shimmer Skeleton --- */
+.full-menu-pic,
+.story-image-frame,
+.hero-image-card {
+    position: relative;
+}
+
+.is-img-loading::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0) 0%,
+        rgba(255, 255, 255, 0.55) 50%,
+        rgba(0, 0, 0, 0) 100%
+    );
+    background-size: 200% 100%;
+    animation: img-preloader-shimmer 1.3s ease-in-out infinite;
+}
+
+.dish-img-wrap.is-img-loading::before,
+.story-image-frame.is-img-loading::before,
+.hero-image-card.is-img-loading::before {
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.03) 0%,
+        rgba(255, 255, 255, 0.14) 50%,
+        rgba(255, 255, 255, 0.03) 100%
+    );
+    background-size: 200% 100%;
+}
+
+.is-img-loading > img {
+    opacity: 0;
+}
+
+.is-img-loaded > img {
+    opacity: 1;
+    transition: opacity 0.32s ease-out;
+}
+
+.dish-img-wrap.is-img-loaded > img {
+    transition: transform 0.4s ease-out, opacity 0.32s ease-out;
+}
+
+.story-image-frame.is-img-loaded > img {
+    transition: filter 0.3s ease, transform 0.3s ease, opacity 0.32s ease-out;
+}
+
+@keyframes img-preloader-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .is-img-loading::before {
+        animation: none;
+    }
+
+    .is-img-loaded > img,
+    .dish-img-wrap.is-img-loaded > img,
+    .story-image-frame.is-img-loaded > img {
+        transition: none;
+    }
+}
+
+
