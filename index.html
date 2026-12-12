@@ -114,6 +114,8 @@
         href="https://images.unsplash.com/photo-1601050690597-df0568f70950?q=80&w=2000&auto=format&fit=crop" />
 
     <!-- Preload Top Dish Image(s) Beforehand -->
+    <link rel="preload" as="image" href="assets/dishes/cur-mutton-kosha.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="assets/dishes/cur-chicken-kosha.webp" fetchpriority="high" />
     <link rel="preload" as="image" href="assets/dishes/bir-chicken.webp" fetchpriority="high" />
     <link rel="preload" as="image" href="assets/dishes/stk-nv-fish-fry-1pc.webp" fetchpriority="high" />
     <link rel="preload" as="image" href="assets/dishes/stk-nv-drums-of-hell-4pc.webp" fetchpriority="high" />
@@ -332,7 +334,8 @@
                     <div class="dishes-grid" id="dishes-container">
                         <!-- Dish 1: Gravy & Curries -->
                         <article class="dish-card" data-category="gravy-curries" data-lenis-prevent>
-                            <div class="dish-img-wrap" aria-hidden="true">
+                            <div class="dish-img-wrap">
+                                <img src="assets/dishes/cur-mutton-kosha.webp" alt="Mutton Kosha (2 piece)" fetchpriority="high" decoding="async">
                                 <span class="dish-badge bg-primary">2 Piece</span>
                             </div>
                             <div class="dish-body">
@@ -353,7 +356,8 @@
 
                         <!-- Dish 2: Gravy & Curries -->
                         <article class="dish-card" data-category="gravy-curries" data-lenis-prevent>
-                            <div class="dish-img-wrap" aria-hidden="true">
+                            <div class="dish-img-wrap">
+                                <img src="assets/dishes/cur-chicken-kosha.webp" alt="Chicken Kosha (2 piece)" fetchpriority="high" decoding="async">
                                 <span class="dish-badge">2 Piece</span>
                             </div>
                             <div class="dish-body">

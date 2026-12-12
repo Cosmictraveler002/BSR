@@ -700,6 +700,7 @@ window.BSR_MENU_SCHEMA = {
               "cart_name": "Chicken Kosha",
               "price": 120,
               "description": "Slow-cooked chicken in rich caramelized onion and whole spice gravy.",
+              "image": "assets/dishes/cur-chicken-kosha.webp",
               "variants": [
                 {
                   "id": "cur-chicken-kosha-2pc",
@@ -742,6 +743,7 @@ window.BSR_MENU_SCHEMA = {
               "cart_name": "Mutton Kosha",
               "price": 260,
               "description": "Tender mutton slow-cooked in a dark, richly spiced onion gravy.",
+              "image": "assets/dishes/cur-mutton-kosha.webp",
               "variants": [
                 {
                   "id": "cur-mutton-kosha-2pc",
