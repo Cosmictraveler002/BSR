@@ -153,112 +153,128 @@ window.BSR_MENU_SCHEMA = {
               "name": "Chicken Cheese Ball (6 piece)",
               "cart_name": "Chicken Cheese Ball (6 piece)",
               "price": 100,
-              "description": "Six crisp chicken croquettes with a melted cheese center."
+              "description": "Six crisp chicken croquettes with a melted cheese center.",
+              "image": "assets/dishes/stk-nv-chicken-cheese-ball-6pc.webp"
             },
             {
               "id": "stk-nv-chicken-popcorn-12pc",
               "name": "Chicken Popcorn (12 piece)",
               "cart_name": "Chicken Popcorn (12 piece)",
               "price": 120,
-              "description": "Twelve crunchy spiced bite-sized chicken pieces."
+              "description": "Twelve crunchy spiced bite-sized chicken pieces.",
+              "image": "assets/dishes/stk-nv-chicken-popcorn-12pc.webp"
             },
             {
               "id": "stk-nv-fried-wings-2pc",
               "name": "Fried Wings (2 piece)",
               "cart_name": "Fried Wings (2 piece)",
               "price": 120,
-              "description": "Two seasoned chicken wings fried crisp."
+              "description": "Two seasoned chicken wings fried crisp.",
+              "image": "assets/dishes/stk-nv-fried-wings-2pc.webp"
             },
             {
               "id": "stk-nv-chicken-strips-4pc",
               "name": "Chicken Strips (4 piece)",
               "cart_name": "Chicken Strips (4 piece)",
               "price": 140,
-              "description": "Four tender boneless chicken strips in a crisp coating."
+              "description": "Four tender boneless chicken strips in a crisp coating.",
+              "image": "assets/dishes/stk-nv-chicken-strips-4pc.webp"
             },
             {
               "id": "stk-nv-chicken-pakora-4pc",
               "name": "Chicken Pakora (4 piece)",
               "cart_name": "Chicken Pakora (4 piece)",
               "price": 140,
-              "description": "Four spiced boneless chicken fritters fried crisp."
+              "description": "Four spiced boneless chicken fritters fried crisp.",
+              "image": "assets/dishes/stk-nv-chicken-pakora-4pc.webp"
             },
             {
               "id": "stk-nv-chicken-lollipop-4pc",
               "name": "Chicken Lollipop (4 piece)",
               "cart_name": "Chicken Lollipop (4 piece)",
               "price": 140,
-              "description": "Four frenched chicken wings marinated and fried crisp."
+              "description": "Four frenched chicken wings marinated and fried crisp.",
+              "image": "assets/dishes/stk-nv-chicken-lollipop-4pc.webp"
             },
             {
               "id": "stk-nv-crispy-chicken",
               "name": "Crispy Chicken",
               "cart_name": "Crispy Chicken",
               "price": 160,
-              "description": "Crunchy seasoned fried chicken served hot."
+              "description": "Crunchy seasoned fried chicken served hot.",
+              "image": "assets/dishes/stk-nv-crispy-chicken.webp"
             },
             {
               "id": "stk-nv-drums-of-hell-4pc",
               "name": "Drums of Hell (4 piece)",
               "cart_name": "Drums of Hell (4 piece)",
               "price": 160,
-              "description": "Four crispy chicken lollipops tossed in fiery garlic chilli sauce."
+              "description": "Four crispy chicken lollipops tossed in fiery garlic chilli sauce.",
+              "image": "assets/dishes/stk-nv-drums-of-hell-4pc.webp"
             },
             {
               "id": "stk-nv-chicken-65",
               "name": "Chicken 65",
               "cart_name": "Chicken 65",
               "price": 160,
-              "description": "Spiced fried boneless chicken tossed with garlic and curry leaves."
+              "description": "Spiced fried boneless chicken tossed with garlic and curry leaves.",
+              "image": "assets/dishes/stk-nv-chicken-65.webp"
             },
             {
               "id": "stk-nv-chicken-fried-leg-2pc",
               "name": "Chicken Fried Leg (2 piece)",
               "cart_name": "Chicken Fried Leg (2 piece)",
               "price": 180,
-              "description": "Two seasoned chicken drumsticks fried golden brown."
+              "description": "Two seasoned chicken drumsticks fried golden brown.",
+              "image": "assets/dishes/stk-nv-chicken-fried-leg-2pc.webp"
             },
             {
               "id": "stk-nv-faltu-chicken",
               "name": "Faltu Chicken",
               "cart_name": "Faltu Chicken",
               "price": 180,
-              "description": "House-special spiced fried chicken starter."
+              "description": "House-special spiced fried chicken starter.",
+              "image": "assets/dishes/stk-nv-faltu-chicken.webp"
             },
             {
               "id": "stk-nv-dry-chilli-chicken",
               "name": "Dry Chilli Chicken",
               "cart_name": "Dry Chilli Chicken",
               "price": 180,
-              "description": "Crisp chicken tossed with bell peppers, green chillies, and soy."
+              "description": "Crisp chicken tossed with bell peppers, green chillies, and soy.",
+              "image": "assets/dishes/stk-nv-dry-chilli-chicken.webp"
             },
             {
               "id": "stk-nv-fish-fry-1pc",
               "name": "Fish Fry (1 piece)",
               "cart_name": "Fish Fry (1 piece)",
               "price": 100,
-              "description": "Breaded fillet fried crisp in classic Kolkata style."
+              "description": "Breaded fillet fried crisp in classic Kolkata style.",
+              "image": "assets/dishes/stk-nv-fish-fry-1pc.webp"
             },
             {
               "id": "stk-nv-fish-finger-4pc",
               "name": "Fish Finger (4 piece)",
               "cart_name": "Fish Finger (4 piece)",
               "price": 120,
-              "description": "Four crumb-fried fish strips served hot."
+              "description": "Four crumb-fried fish strips served hot.",
+              "image": "assets/dishes/stk-nv-fish-finger-4pc.webp"
             },
             {
               "id": "stk-nv-fish-and-chips",
               "name": "Fish and Chips",
               "cart_name": "Fish and Chips",
               "price": 150,
-              "description": "Golden fried fish fillet paired with crisp french fries."
+              "description": "Golden fried fish fillet paired with crisp french fries.",
+              "image": "assets/dishes/stk-nv-fish-and-chips.webp"
             },
             {
               "id": "stk-nv-dry-chilli-fish-6pc",
               "name": "Dry Chilli Fish (6 piece)",
               "cart_name": "Dry Chilli Fish (6 piece)",
               "price": 180,
-              "description": "Six pieces of crisp fish tossed in garlic, chilli, and peppers."
+              "description": "Six pieces of crisp fish tossed in garlic, chilli, and peppers.",
+              "image": "assets/dishes/stk-nv-dry-chilli-fish-6pc.webp"
             }
           ]
         }
@@ -277,14 +293,16 @@ window.BSR_MENU_SCHEMA = {
               "name": "Veg Burger",
               "cart_name": "Veg Burger",
               "price": 80,
-              "description": "Crispy vegetable patty with lettuce and sauce in a toasted bun."
+              "description": "Crispy vegetable patty with lettuce and sauce in a toasted bun.",
+              "image": "assets/dishes/bsp-veg-burger.webp"
             },
             {
               "id": "bsp-chicken-burger",
               "name": "Chicken Burger",
               "cart_name": "Chicken Burger",
               "price": 100,
-              "description": "Fried chicken patty with fresh greens and mayo in a soft bun."
+              "description": "Fried chicken patty with fresh greens and mayo in a soft bun.",
+              "image": "assets/dishes/bsp-chicken-burger.webp"
             },
             {
               "id": "bsp-cheese-burger",
@@ -292,6 +310,7 @@ window.BSR_MENU_SCHEMA = {
               "cart_name": "Cheese Burger",
               "price": 110,
               "description": "Melted cheese slice over your choice of patty in a toasted bun.",
+              "image": "assets/dishes/bsp-cheese-burger.webp",
               "variants": [
                 {
                   "id": "bsp-cheese-burger-110",
@@ -318,21 +337,24 @@ window.BSR_MENU_SCHEMA = {
               "name": "Veg Sandwich",
               "cart_name": "Veg Sandwich",
               "price": 100,
-              "description": "Grilled bread filled with spiced vegetables and spread."
+              "description": "Grilled bread filled with spiced vegetables and spread.",
+              "image": "assets/dishes/bsp-veg-sandwich.webp"
             },
             {
               "id": "bsp-chicken-sandwich",
               "name": "Chicken Sandwich",
               "cart_name": "Chicken Sandwich",
               "price": 120,
-              "description": "Toasted sandwich stuffed with seasoned shredded chicken and mayo."
+              "description": "Toasted sandwich stuffed with seasoned shredded chicken and mayo.",
+              "image": "assets/dishes/bsp-chicken-sandwich.webp"
             },
             {
               "id": "bsp-chicken-peri-peri-sandwich",
               "name": "Chicken Peri Peri Sandwich",
               "cart_name": "Chicken Peri Peri Sandwich",
               "price": 140,
-              "description": "Grilled sandwich with smoky peri peri spiced chicken."
+              "description": "Grilled sandwich with smoky peri peri spiced chicken.",
+              "image": "assets/dishes/bsp-chicken-peri-peri-sandwich.webp"
             }
           ]
         },
@@ -346,6 +368,7 @@ window.BSR_MENU_SCHEMA = {
               "cart_name": "Nini Pasta",
               "price": 130,
               "description": "House-style pasta tossed in mild savory sauce and herbs.",
+              "image": "assets/dishes/bsp-nini-pasta.webp",
               "variants": [
                 {
                   "id": "bsp-nini-pasta-130",
@@ -367,6 +390,7 @@ window.BSR_MENU_SCHEMA = {
               "cart_name": "Akhri Pasta",
               "price": 140,
               "description": "Spiced house-style pasta tossed with herbs and seasoning.",
+              "image": "assets/dishes/bsp-akhri-pasta.webp",
               "variants": [
                 {
                   "id": "bsp-akhri-pasta-140",
@@ -388,6 +412,7 @@ window.BSR_MENU_SCHEMA = {
               "cart_name": "Mix Pasta",
               "price": 160,
               "description": "Pasta tossed in a blend of creamy white and tangy red sauces.",
+              "image": "assets/dishes/bsp-mix-pasta.webp",
               "variants": [
                 {
                   "id": "bsp-mix-pasta-160",
@@ -420,28 +445,32 @@ window.BSR_MENU_SCHEMA = {
               "name": "Veg Steamed Momo",
               "cart_name": "Veg Steamed Momo (6 piece)",
               "price": 70,
-              "description": "Six steamed dumplings filled with finely chopped spiced vegetables."
+              "description": "Six steamed dumplings filled with finely chopped spiced vegetables.",
+              "image": "assets/dishes/momo-veg-steamed.webp"
             },
             {
               "id": "momo-veg-kurkure",
               "name": "Veg Kurkure Momo",
               "cart_name": "Veg Kurkure Momo (6 piece)",
               "price": 90,
-              "description": "Six crunchy breaded vegetable momos fried golden."
+              "description": "Six crunchy breaded vegetable momos fried golden.",
+              "image": "assets/dishes/momo-veg-kurkure.webp"
             },
             {
               "id": "momo-paneer",
               "name": "Paneer Momo",
               "cart_name": "Paneer Momo (6 piece)",
               "price": 80,
-              "description": "Six steamed dumplings stuffed with crumbled spiced paneer."
+              "description": "Six steamed dumplings stuffed with crumbled spiced paneer.",
+              "image": "assets/dishes/momo-paneer.webp"
             },
             {
               "id": "momo-paneer-kurkure",
               "name": "Paneer Kurkure Momo",
               "cart_name": "Paneer Kurkure Momo (6 piece)",
               "price": 100,
-              "description": "Six crispy coated paneer momos served with spicy dip."
+              "description": "Six crispy coated paneer momos served with spicy dip.",
+              "image": "assets/dishes/momo-paneer-kurkure.webp"
             }
           ]
         },
@@ -454,21 +483,24 @@ window.BSR_MENU_SCHEMA = {
               "name": "Chicken Steamed Momo",
               "cart_name": "Chicken Steamed Momo (6 piece)",
               "price": 80,
-              "description": "Six soft steamed dumplings filled with juicy minced chicken and ginger."
+              "description": "Six soft steamed dumplings filled with juicy minced chicken and ginger.",
+              "image": "assets/dishes/momo-chicken-steamed.webp"
             },
             {
               "id": "momo-chicken-fried",
               "name": "Chicken Fried Momo",
               "cart_name": "Chicken Fried Momo (6 piece)",
               "price": 90,
-              "description": "Six golden deep-fried chicken dumplings with spicy chutney."
+              "description": "Six golden deep-fried chicken dumplings with spicy chutney.",
+              "image": "assets/dishes/momo-chicken-fried.webp"
             },
             {
               "id": "momo-chicken-pan-fried",
               "name": "Chicken Pan Fried Momo",
               "cart_name": "Chicken Pan Fried Momo (6 piece)",
               "price": 120,
-              "description": "Six pan-seared chicken momos tossed in garlic chilli sauce."
+              "description": "Six pan-seared chicken momos tossed in garlic chilli sauce.",
+              "image": "assets/dishes/momo-chicken-pan-fried.webp"
             }
           ]
         }
@@ -487,35 +519,40 @@ window.BSR_MENU_SCHEMA = {
               "name": "Veg Noodles",
               "cart_name": "Veg Noodles",
               "price": 80,
-              "description": "Wok-tossed noodles with cabbage, carrots, capsicum, and soy."
+              "description": "Wok-tossed noodles with cabbage, carrots, capsicum, and soy.",
+              "image": "assets/dishes/ndl-veg.webp"
             },
             {
               "id": "ndl-egg",
               "name": "Egg Noodles",
               "cart_name": "Egg Noodles",
               "price": 100,
-              "description": "Stir-fried noodles tossed with scrambled egg and crisp vegetables."
+              "description": "Stir-fried noodles tossed with scrambled egg and crisp vegetables.",
+              "image": "assets/dishes/ndl-egg.webp"
             },
             {
               "id": "ndl-chicken",
               "name": "Chicken Noodles",
               "cart_name": "Chicken Noodles",
               "price": 120,
-              "description": "Wok-tossed noodles with diced chicken and spring onions."
+              "description": "Wok-tossed noodles with diced chicken and spring onions.",
+              "image": "assets/dishes/ndl-chicken.webp"
             },
             {
               "id": "ndl-egg-chicken",
               "name": "Egg Chicken Noodles",
               "cart_name": "Egg Chicken Noodles",
               "price": 140,
-              "description": "Stir-fried noodles loaded with shredded chicken, egg, and vegetables."
+              "description": "Stir-fried noodles loaded with shredded chicken, egg, and vegetables.",
+              "image": "assets/dishes/ndl-egg-chicken.webp"
             },
             {
               "id": "ndl-mix",
               "name": "Mix Noodles",
               "cart_name": "Mix Noodles",
               "price": 160,
-              "description": "Mixed hakka noodles tossed with chicken, egg, prawns, and greens."
+              "description": "Mixed hakka noodles tossed with chicken, egg, prawns, and greens.",
+              "image": "assets/dishes/ndl-mix.webp"
             }
           ]
         }
@@ -534,42 +571,48 @@ window.BSR_MENU_SCHEMA = {
               "name": "Steamed Rice",
               "cart_name": "Steamed Rice",
               "price": 100,
-              "description": "Fluffy plain steamed rice cooked to pair with curries."
+              "description": "Fluffy plain steamed rice cooked to pair with curries.",
+              "image": "assets/dishes/rice-steamed.webp"
             },
             {
               "id": "rice-jeera",
               "name": "Jeera Rice",
               "cart_name": "Jeera Rice",
               "price": 120,
-              "description": "Basmati rice tempered with roasted cumin seeds and ghee."
+              "description": "Basmati rice tempered with roasted cumin seeds and ghee.",
+              "image": "assets/dishes/rice-jeera.webp"
             },
             {
               "id": "rice-veg-fried",
               "name": "Veg Fried Rice",
               "cart_name": "Veg Fried Rice",
               "price": 100,
-              "description": "Wok-tossed fried rice with finely diced vegetables and pepper."
+              "description": "Wok-tossed fried rice with finely diced vegetables and pepper.",
+              "image": "assets/dishes/rice-veg-fried.webp"
             },
             {
               "id": "rice-egg-fried",
               "name": "Egg Fried Rice",
               "cart_name": "Egg Fried Rice",
               "price": 120,
-              "description": "Fried rice tossed with scrambled eggs and spring onions."
+              "description": "Fried rice tossed with scrambled eggs and spring onions.",
+              "image": "assets/dishes/rice-egg-fried.webp"
             },
             {
               "id": "rice-egg-chicken-fried",
               "name": "Egg Chicken Fried Rice",
               "cart_name": "Egg Chicken Fried Rice",
               "price": 150,
-              "description": "Savory fried rice cooked with diced chicken, egg, and mixed vegetables."
+              "description": "Savory fried rice cooked with diced chicken, egg, and mixed vegetables.",
+              "image": "assets/dishes/rice-egg-chicken-fried.webp"
             },
             {
               "id": "rice-mix-fried",
               "name": "Mix Fried Rice",
               "cart_name": "Mix Fried Rice",
               "price": 180,
-              "description": "Hearty mixed fried rice with chicken, egg, prawns, and vegetables."
+              "description": "Hearty mixed fried rice with chicken, egg, prawns, and vegetables.",
+              "image": "assets/dishes/rice-mix-fried.webp"
             }
           ]
         }
@@ -588,21 +631,24 @@ window.BSR_MENU_SCHEMA = {
               "name": "Aloo Biryani",
               "cart_name": "Aloo Biryani",
               "price": 80,
-              "description": "Fragrant biryani rice slow-cooked with spiced golden potato."
+              "description": "Fragrant biryani rice slow-cooked with spiced golden potato.",
+              "image": "assets/dishes/bir-aloo.webp"
             },
             {
               "id": "bir-egg",
               "name": "Egg Biryani",
               "cart_name": "Egg Biryani",
               "price": 100,
-              "description": "Aromatic basmati biryani served with spiced boiled eggs and potato."
+              "description": "Aromatic basmati biryani served with spiced boiled eggs and potato.",
+              "image": "assets/dishes/bir-egg.webp"
             },
             {
               "id": "bir-chicken",
               "name": "Chicken Biryani",
               "cart_name": "Chicken Biryani",
               "price": 120,
-              "description": "Spiced chicken and potato layered with fragrant basmati rice."
+              "description": "Spiced chicken and potato layered with fragrant basmati rice.",
+              "image": "assets/dishes/bir-chicken.webp"
             }
           ]
         }
@@ -621,28 +667,32 @@ window.BSR_MENU_SCHEMA = {
               "name": "Aloo Kosha",
               "cart_name": "Aloo Kosha",
               "price": 80,
-              "description": "Baby potatoes slow-cooked in a thick Bengali onion-spice gravy."
+              "description": "Baby potatoes slow-cooked in a thick Bengali onion-spice gravy.",
+              "image": "assets/dishes/cur-aloo-kosha.webp"
             },
             {
               "id": "cur-egg-kosha-2pc",
               "name": "Egg Kosha (2 piece)",
               "cart_name": "Egg Kosha (2 piece)",
               "price": 80,
-              "description": "Two boiled eggs simmered in thick spiced onion masala."
+              "description": "Two boiled eggs simmered in thick spiced onion masala.",
+              "image": "assets/dishes/cur-egg-kosha-2pc.webp"
             },
             {
               "id": "cur-egg-curry-2pc",
               "name": "Egg Curry (2 piece)",
               "cart_name": "Egg Curry (2 piece)",
               "price": 80,
-              "description": "Two eggs cooked in a light homestyle tomato and onion gravy."
+              "description": "Two eggs cooked in a light homestyle tomato and onion gravy.",
+              "image": "assets/dishes/cur-egg-curry-2pc.webp"
             },
             {
               "id": "cur-fish-curry-1pc",
               "name": "Fish Curry (1 piece)",
               "cart_name": "Fish Curry (1 piece)",
               "price": 100,
-              "description": "Fresh fish cooked in a light Bengali homestyle curry."
+              "description": "Fresh fish cooked in a light Bengali homestyle curry.",
+              "image": "assets/dishes/cur-fish-curry-1pc.webp"
             },
             {
               "id": "cur-chicken-kosha",
